@@ -5,10 +5,11 @@
 Framework design is how you structure your codebase to make tests scalable, maintainable, and reusable. It's not just "running tests" - it's building infrastructure.
 
 A good framework:
-- Eliminates code duplication
-- Separates concerns (tests, pages, utilities)
+
+- Reusable - Eliminates code duplication
+- Maintainable - Separates concerns (tests, pages, utilities)
+- Scalable - Scales from 100 to 10,000 tests without chaos
 - Makes debugging easy
-- Scales from 100 to 10,000 tests without chaos
 - Allows new SDETs to write tests in 30 minutes, not 3 days
 
 ---
@@ -16,6 +17,7 @@ A good framework:
 ## Why It Matters (Interview Context)
 
 Interviewers ask about framework design because:
+
 1. **Shows architectural thinking** (not just "I write test scripts")
 2. **Demonstrates scalability** (can your framework handle growth?)
 3. **Explains maintainability** (can others maintain your tests?)
@@ -76,6 +78,7 @@ Good framework = a large suite that anyone can maintain.
 > **1. SEPARATION OF CONCERNS**
 >
 > Test files describe WHAT:
+>
 > ```typescript
 > // tests/auth/login-valid-credentials.spec.ts
 > test('User logs in with valid credentials', async ({ loginPage }) => {
@@ -88,6 +91,7 @@ Good framework = a large suite that anyone can maintain.
 > ```
 >
 > Page objects encapsulate HOW:
+>
 > ```typescript
 > // pages/LoginPage.ts
 > export class LoginPage {
@@ -112,6 +116,7 @@ Good framework = a large suite that anyone can maintain.
 > **2. FIXTURE-BASED SETUP**
 >
 > Instead of beforeEach hooks in tests:
+>
 > ```typescript
 > // ❌ Scattered logic in every test
 > test('User edits profile', async ({ page }) => {
@@ -125,6 +130,7 @@ Good framework = a large suite that anyone can maintain.
 > ```
 >
 > Use fixtures:
+>
 > ```typescript
 > // fixtures/auth.fixture.ts
 > export const authenticatedUser = base.extend({
@@ -171,6 +177,7 @@ Good framework = a large suite that anyone can maintain.
 > **5. CENTRALIZED CONFIGURATION**
 >
 > One source of truth:
+>
 > ```typescript
 > // config/constants.ts
 > export const TIMEOUTS = {
@@ -186,6 +193,7 @@ Good framework = a large suite that anyone can maintain.
 > **At NielsenIQ:**
 >
 > Our framework decisions:
+>
 > - ✅ Feature-based folder structure
 > - ✅ Page Object Model for all pages
 > - ✅ Fixtures for setup/teardown
@@ -194,6 +202,7 @@ Good framework = a large suite that anyone can maintain.
 > - ✅ One setup in fixture, used by 50+ tests
 >
 > Result:
+>
 > - ✅ 90% regression coverage, and the suite stays maintainable
 > - ✅ New SDET writes tests in 30 minutes
 > - ✅ Change login flow → update LoginPage once → 50+ tests adapt
@@ -203,19 +212,20 @@ Good framework = a large suite that anyone can maintain.
 
 ## Framework Design Principles
 
-| Principle | What It Means | Why It Matters |
-|-----------|--------------|----------------|
-| **DRY** | Don't Repeat Yourself | Write once, use 50 times (in fixtures/utils) |
-| **Separation of Concerns** | Tests describe WHAT, pages describe HOW | Change page → tests still pass |
-| **Reusability** | Fixtures, utilities, page objects | Scale from 100 to 10,000 tests |
-| **Maintainability** | Clear structure, organized folders | New dev understands code in 30 min |
-| **Scalability** | Add 100 tests without complexity | Framework grows with codebase |
+| Principle                        | What It Means                           | Why It Matters                               |
+| -------------------------------- | --------------------------------------- | -------------------------------------------- |
+| **DRY**                    | Don't Repeat Yourself                   | Write once, use 50 times (in fixtures/utils) |
+| **Separation of Concerns** | Tests describe WHAT, pages describe HOW | Change page → tests still pass              |
+| **Reusability**            | Fixtures, utilities, page objects       | Scale from 100 to 10,000 tests               |
+| **Maintainability**        | Clear structure, organized folders      | New dev understands code in 30 min           |
+| **Scalability**            | Add 100 tests without complexity        | Framework grows with codebase                |
 
 ---
 
 ## Your Real Project Example (NielsenIQ)
 
 **Before (Poor Framework):**
+
 ```typescript
 // Every test duplicates login logic
 test('User creates project', async ({ page }) => {
@@ -242,6 +252,7 @@ test('User deletes project', async ({ page }) => {
 ```
 
 **After (Good Framework):**
+
 ```typescript
 // fixtures/auth.fixture.ts
 export const authenticatedUser = base.extend({
@@ -269,6 +280,7 @@ test('User deletes project', async ({ page }) => {
 ```
 
 **The Win:**
+
 - Removed the duplicated setup block from every test file
 - Login change → update ONE place, and every test adapts
 - New SDET productivity: 30 min vs 3 days
@@ -301,27 +313,27 @@ test('User deletes project', async ({ page }) => {
 
 ## What You Should Be Ready to Explain
 
-✅ Why framework design matters (not just "running tests")  
-✅ Your folder structure at NielsenIQ (feature-based)  
-✅ How Page Object Model reduces duplication  
-✅ Why fixtures are better than beforeEach hooks  
-✅ How changes propagate (update once, tests adapt)  
-✅ Your scaling strategy, and the coverage it sustains  
+✅ Why framework design matters (not just "running tests")
+✅ Your folder structure at NielsenIQ (feature-based)
+✅ How Page Object Model reduces duplication
+✅ Why fixtures are better than beforeEach hooks
+✅ How changes propagate (update once, tests adapt)
+✅ Your scaling strategy, and the coverage it sustains
 
 ---
 
 ## Weak Areas to Watch
 
-❌ **Don't say:** "I just put all tests in one folder"  
+❌ **Don't say:** "I just put all tests in one folder"
 → **Reality:** Structure matters as tests grow
 
-❌ **Don't repeat:** Login logic in every test  
+❌ **Don't repeat:** Login logic in every test
 → **Reality:** Use fixtures to write once, use 50 times
 
-❌ **Don't mix:** Test logic with page interaction  
+❌ **Don't mix:** Test logic with page interaction
 → **Reality:** Tests describe WHAT, pages describe HOW
 
-❌ **Don't hardcode:** URLs, timeouts, credentials  
+❌ **Don't hardcode:** URLs, timeouts, credentials
 → **Reality:** Use configuration files for everything
 
 ---
@@ -338,14 +350,14 @@ Your framework design shows if you think about long-term maintainability, not ju
 
 ## Framework Architecture Checklist
 
-✅ Feature-based folder organization  
-✅ Page Object Model for all pages  
-✅ Fixtures for setup/teardown (not beforeEach)  
-✅ Utilities for reusable logic (API, DB, helpers)  
-✅ Centralized configuration  
-✅ Tests are 5-10 lines (pure behavior)  
-✅ One change → Tests adapt automatically  
-✅ New dev can write tests in 30 minutes  
+✅ Feature-based folder organization
+✅ Page Object Model for all pages
+✅ Fixtures for setup/teardown (not beforeEach)
+✅ Utilities for reusable logic (API, DB, helpers)
+✅ Centralized configuration
+✅ Tests are 5-10 lines (pure behavior)
+✅ One change → Tests adapt automatically
+✅ New dev can write tests in 30 minutes
 
 If you have all 8, your framework is solid.
 

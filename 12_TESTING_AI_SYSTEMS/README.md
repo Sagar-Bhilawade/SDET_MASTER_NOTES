@@ -24,3 +24,4 @@ risk layers, 10 to 12 delivery and interview use.
 | 10 | Datasets, Regression And CI For LLM Apps |
 | 11 | Performance, Cost And Reliability Of LLM Apps |
 | 12 | How I Would Test An AI Feature (walkthroughs + Q&A bank) |
+| 13 | Testing Data And Statistical Models (R / DS pipelines, non-LLM) |

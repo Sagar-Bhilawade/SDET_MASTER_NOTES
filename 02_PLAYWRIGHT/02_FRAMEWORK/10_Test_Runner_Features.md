@@ -105,6 +105,22 @@ The tagging question in particular connects to tiered CI execution, which is a s
 >
 > `test.fail()` is the underused one — it asserts a test *should* fail, and errors if it starts passing. Useful for a known bug: when someone fixes it, the suite tells you, rather than the test quietly going green unnoticed.
 >
+> **Annotations side by side — does the test run, and what shows in the report:**
+>
+> | Annotation | Test runs? | Report shows | Use case |
+> |---|---|---|---|
+> | `test.skip()` | No | Skipped | Not applicable here (browser, environment). Not a debt marker |
+> | `test.fixme()` | No | Skipped, marked fixme | Known broken, needs fixing. Debt stays visible and searchable |
+> | `test.fail()` | **Yes** | Passed *while it fails*; **fails the run if it unexpectedly passes** | Known bug. The suite alerts you when the bug gets fixed |
+> | `test.slow()` | Yes, timeout x3 | Normal | One legitimately slow test, without raising the timeout for the whole suite |
+> | `test.only()` | Only this one | Everything else skipped | Local debugging. Never commit it: `forbidOnly: !!process.env.CI` in config makes CI fail on it |
+>
+> `skip` and `fixme` both stop the test from running; the difference is intent. `fail` is different from both: it keeps running the test, which is exactly why it notices a fix. And `test.step` is **not** an annotation. It's a reporting structure inside a test, so don't group it with these.
+>
+> Conditional form works for all of them, e.g. `test.skip(browserName === 'webkit', 'reason')` inside the test or a `beforeEach`.
+>
+> Custom metadata (ticket links, owners) is a separate thing again: `test('x', { annotation: { type: 'issue', description: 'JIRA-4521' } }, ...)`. It shows in the report and doesn't change how the test runs.
+>
 > ---
 >
 > **SOFT ASSERTIONS — collect multiple failures**
@@ -163,13 +179,15 @@ The tagging question in particular connects to tiered CI execution, which is a s
 
 **How to frame it:**
 
-> "Tags are the feature with the most leverage, because they enable tiered execution. Smoke on pull requests, full regression on merge, slower suites nightly. That gets most of the feedback-speed benefit of sharding without paying for parallel runners, so I'd reach for it first when a pipeline gets slow.
+> "Four things I use from the test runner:
 >
-> `test.step` is the one I'd argue for on report quality. In a long end-to-end flow, a failure without steps points at a line number in a sixty-line test. With steps, the report says which phase failed — 'Complete payment' rather than 'line 47'. That's the difference between someone who didn't write the test being able to triage it or not, and after a few months that's everyone.
+> **Tags.** I tag tests like `@smoke`, and on a pull request I run only those. The full regression runs after merge. So the pipeline stays fast, and it costs nothing extra.
 >
-> On annotations, the distinction I care about is `fixme` versus commenting a test out. A commented test disappears — nobody comes back to it, and the suite quietly shrinks while the count in your head stays the same. `fixme` keeps the debt visible in every report. That ties directly to the silent test debt problem: green boards with less coverage than anyone realizes.
+> **`test.step`.** In a long test, I put each action in a step, like 'Add to cart' or 'Checkout'. When the test fails, the report tells me which step broke, not just a line number. Even someone who didn't write the test can understand it.
 >
-> And I'd flag serial mode as something I avoid. It creates order dependence, which breaks under sharding and makes tests non-independent. Usually it means the tests should be creating their own setup instead."
+> **`fixme`.** If a test is broken, I mark it `fixme` instead of commenting it out. A commented test just disappears and nobody remembers it. With `fixme`, it shows up in every report, so we can see the coverage we're missing.
+>
+> **Serial mode.** I avoid it for normal tests, because tests that depend on each other are hard to run in parallel. But when a workflow really goes step by step, I use serial mode with `beforeAll` and `afterAll` for the setup and cleanup."
 
 ---
 

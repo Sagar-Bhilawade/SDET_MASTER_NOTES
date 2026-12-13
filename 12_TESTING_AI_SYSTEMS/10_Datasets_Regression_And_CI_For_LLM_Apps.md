@@ -10,7 +10,7 @@ releases. This is the same discipline as a regression suite plus CI — applied 
 
 "How do you make this repeatable and part of CI?" separates someone who ran a one-off experiment from
 someone who can own quality continuously. It's also where my existing strengths (CI/CD, regression
-design, Azure DevOps and GitHub Actions) directly apply.
+design, Azure DevOps) directly apply.
 
 ## 3. 30-second answer
 
@@ -69,7 +69,7 @@ from the report alone.
 ## 5. Real project example (honest bridge)
 
 This is closest to what I already do. BASES_PLAYWRIGHT: CI feedback loop cut from **40 to 12
-minutes**, with Azure DevOps and GitHub Actions — I know the trade-offs of fast PR gates vs slower
+minutes**, with Azure DevOps — I know the trade-offs of fast PR gates vs slower
 nightly runs, parallelism, and keeping a fast signal. CIP_LEGACY: 300+ automated scenarios with a
 regression-ownership mindset (90% regression coverage overall). I'd apply the same structure: smoke
 on PRs, full nightly, thresholds as gates. What's new is the judge-based metrics and dataset curation, not

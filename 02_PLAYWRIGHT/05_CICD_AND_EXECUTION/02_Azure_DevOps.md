@@ -144,7 +144,7 @@ The single detail that proves hands-on use: **Azure DevOps doesn't set `CI=true`
 >
 > ---
 >
-> **Azure DevOps vs GitHub Actions, having used both:**
+> **Azure DevOps vs GitHub Actions, how they compare:**
 >
 > Conceptually the same — checkout, install, run, publish. The differences are ergonomic: Azure's `task:` steps are more verbose than GitHub's `uses:` actions, but the built-in test results dashboard is genuinely better than anything GitHub gives you out of the box. Azure surfaces pass rates and flaky test trends natively, which is useful when you're tracking suite health over time rather than just per-run status."
 
@@ -167,7 +167,7 @@ The single detail that proves hands-on use: **Azure DevOps doesn't set `CI=true`
 
 **How to frame it:**
 
-> "Our architecture is GitHub Actions handling deployment triggers and Azure DevOps orchestrating test execution on VMs, running in parallel. That pipeline work is what took our CI/CD feedback loop from **40 minutes down to 12**.
+> "Our pipeline runs on Azure DevOps, orchestrating test execution on VMs, running in parallel. That pipeline work is what took our CI/CD feedback loop from **40 minutes down to 12**.
 >
 > The gotcha I'd mention because it demonstrates hands-on rather than theoretical experience: Azure doesn't set `CI=true` automatically the way GitHub Actions does. Without it the HTML reporter tries to open a browser and the pipeline hangs after tests complete. But the more serious consequence is that `forbidOnly` goes inert — someone commits a `test.only()` from local debugging, the pipeline runs one test, reports green, and main is actually broken. That's the failure mode `forbidOnly` exists to prevent, and it does nothing unless `CI` is set.
 >

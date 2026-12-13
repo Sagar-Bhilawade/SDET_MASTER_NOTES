@@ -18,13 +18,13 @@ Behavioral rounds test *how you operate*. Project deep-dives test *whether you a
 
 ### 30-second frame
 
-> "The current project is a modern Playwright and TypeScript UI E2E automation framework for a data-heavy analytics product. I use API-assisted setup and cleanup for test data, with reusable fixtures, config, and CI integration through Azure DevOps/GitHub Actions. The result I'm proudest of is taking the CI feedback loop from about 40 minutes to 12."
+> "The current project is a modern Playwright and TypeScript UI E2E automation framework for a data-heavy analytics product. I use API-assisted setup and cleanup for test data, with reusable fixtures, config, and CI integration through Azure DevOps. The result I'm proudest of is taking the CI feedback loop from about 40 minutes to 12."
 
 ### 2-minute walkthrough
 
 **The context:** a Playwright + TypeScript suite for a BASES analytics product. The main scope is UI E2E automation, with Playwright request/API capabilities used for setup, cleanup, and test data control so the UI tests start from a reliable state.
 
-**What I own:** the framework architecture — the fixture layer, API-assisted setup/cleanup, `playwright.config.ts`, the Page Object structure, and CI execution in Azure DevOps/GitHub Actions.
+**What I own:** the framework architecture — the fixture layer, API-assisted setup/cleanup, `playwright.config.ts`, the Page Object structure, and CI execution in Azure DevOps.
 
 **The design decisions that matter:**
 - **Fixtures over raw hooks** for setup, because they compose and evaluate lazily — a test only pays for the fixtures it actually uses. Cost: a steeper learning curve for someone new to Playwright.

@@ -1,6 +1,6 @@
 # SDET MASTER NOTES — MASTER INDEX
 
-**167 notes** · Last updated: 2026-11-15
+**169 notes** · Last updated: 2026-12-09
 
 > **This file is the single source of truth for what exists and what's missing.**
 > Update it whenever a note is added, moved, renamed, or removed.
@@ -28,7 +28,7 @@ foundation  →  tools  →  application  →  practice  →  seniority  →  de
 | **09** | EXTERNAL_REFS | Borrowed PDFs — read from, never copy. Gitignored |
 | **10** | PRACTICAL_ROUNDS | Live/practical rounds — coding, SQL, locators, code review, live UI/API, take-home |
 | **11** | AI_IN_TESTING | AI-assisted QA workflows, agents, story/PR analysis, automation drafting |
-| **12** | TESTING_AI_SYSTEMS | Testing products with AI inside: RAG, LLM evaluation, DeepEval/Ragas, safety, agents |
+| **12** | TESTING_AI_SYSTEMS | Testing products with AI inside: RAG, LLM evaluation, DeepEval/Ragas, safety, agents, data/statistical models |
 
 **Placement rule:** if the answer changes on a different tool → inside a track folder (02/03).
 If the answer would be identical in a Selenium interview → top level.
@@ -47,7 +47,7 @@ Each cross-references the other two.
 
 | Round | Read |
 |---|---|
-| QA fundamentals / warm-ups | `01_TESTING_FUNDAMENTALS` |
+| QA fundamentals / warm-ups (status codes: `01_TESTING_FUNDAMENTALS/14`) | `01_TESTING_FUNDAMENTALS` |
 | Manual QA depth / release confidence | `01_TESTING_FUNDAMENTALS/09` to `01_TESTING_FUNDAMENTALS/13` |
 | Technical — Playwright | `02_PLAYWRIGHT` |
 | Technical — Selenium/Java | `03_SELENIUM_JAVA` |
@@ -57,12 +57,12 @@ Each cross-references the other two.
 | HR / behavioral | `07_INTERVIEW_PREP` |
 | Live coding / SQL / locators / code review / take-home | `10_PRACTICAL_ROUNDS` |
 | AI in testing / agentic QA / AI-assisted automation | `11_AI_IN_TESTING` |
-| Testing an AI/LLM/RAG feature, evals, hallucination, red teaming | `12_TESTING_AI_SYSTEMS` |
+| Testing an AI/LLM/RAG feature, evals, hallucination, red teaming, data/ML model testing | `12_TESTING_AI_SYSTEMS` |
 | Final revision (any round) | `08_QUICK_REVISION` |
 
 ---
 
-## 01_TESTING_FUNDAMENTALS (13) ✅
+## 01_TESTING_FUNDAMENTALS (14) ✅
 
 Foundation. These are the **manual + automation QA base notes** — asked first in an
 interview, cheap to answer, expensive to fumble. ISTQB CTFL and 4+ years across
@@ -83,6 +83,7 @@ manual + automation testing make them fair game.
 | 11 | Test Data & Environment | Valid/invalid/boundary data, roles, environment checks, automation data stability |
 | 12 | Exploratory & Risk-Based Testing | Charters, time boxes, risk = impact x likelihood, automation candidates |
 | 13 | Release Readiness & Sign-Off | Test summary, evidence, known risks, blockers, ready/ready-with-risk/not-ready recommendation |
+| 14 | HTTP Status Codes For Testers | 2xx/3xx/4xx/5xx by family, **401 vs 403**, 400 vs 422, 502/503/504, 304 and redirects, what to assert, which to retry |
 
 ---
 
@@ -388,7 +389,7 @@ assertions, coverage, and release confidence.
 
 ---
 
-## 12_TESTING_AI_SYSTEMS (12) ✅
+## 12_TESTING_AI_SYSTEMS (13) ✅
 
 How to **test products that have AI inside** — separate from section 11 (using AI to do QA).
 Studied knowledge, honestly framed: every note maps what transfers from real work (API testing, CI
@@ -408,6 +409,7 @@ gates, JMeter, SQL) and never claims DeepEval/Ragas/red-team tools as hands-on.
 | 10 | Datasets, Regression And CI For LLM Apps | Golden dataset, versioning, PR smoke vs nightly full, thresholds as gates |
 | 11 | Performance, Cost And Reliability Of LLM Apps | JMeter + TTFT, tokens/cost, 429 handling, stub vs real model, unbounded consumption |
 | 12 | How I Would Test An AI Feature | Framework, three walkthroughs, honest-positioning script, Q&A bank |
+| 13 | Testing Data And Statistical Models | Oracle problem, golden output + tolerance, data validation, model metrics, leakage, drift, R `testthat`/`Rscript`; **RStudio is the editor, not the test method**; studied, not hands-on |
 
 ---
 

@@ -54,7 +54,7 @@ Same spine, with one metric and one signature story hook added:
 
 The opener *is* the project example in compressed form. The two anchors:
 
-- **BASES_PLAYWRIGHT (Track 1):** Playwright, TypeScript, GitHub Copilot Chat, Playwright CLI workflows, Azure DevOps, GitHub Actions — UI E2E framework with API-assisted setup/cleanup, 40→12 min CI.
+- **BASES_PLAYWRIGHT (Track 1):** Playwright, TypeScript, GitHub Copilot Chat, Playwright CLI workflows, Azure DevOps — UI E2E framework with API-assisted setup/cleanup, 40→12 min CI.
 - **CIP_LEGACY (Track 2):** Selenium, Java, RestAssured, TestNG, Maven, SQL, Jenkins — 300+ scenarios, under 2% flaky.
 
 If they want to go deeper on either, that's the [project stories](../02_PROJECT_STORIES/02_Project_Stories.md) note.

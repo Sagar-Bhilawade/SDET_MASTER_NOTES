@@ -122,6 +122,9 @@ That second layer is where the API testing depth question lives.
 
 **Safe** = no side effects. **Idempotent** = same result if repeated.
 
+> **Full status code reference** (2xx/3xx/4xx/5xx, what each means, what to assert, which to retry):
+> [`01_TESTING_FUNDAMENTALS/14_HTTP_Status_Codes_For_Testers.md`](../../01_TESTING_FUNDAMENTALS/14_HTTP_Status_Codes_For_Testers.md)
+
 ---
 
 ## Your Real Project Example (NielsenIQ)

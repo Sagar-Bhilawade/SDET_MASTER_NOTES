@@ -107,7 +107,7 @@ Key terms:
 
 > "In BASES_PLAYWRIGHT, I use Playwright with TypeScript for UI E2E automation. The
 > framework uses fixtures, API-assisted setup/cleanup, role/test-id locators, trace
-> artifacts, and CI execution through Azure DevOps/GitHub Actions. One result was reducing
+> artifacts, and CI execution through Azure DevOps. One result was reducing
 > the CI feedback loop from 40 minutes to 12."
 
 ## 8. Common Mistakes / Weak Areas

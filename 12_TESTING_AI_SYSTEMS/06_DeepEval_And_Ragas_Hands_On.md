@@ -128,8 +128,8 @@ evals and red teaming; red-team 'plugins' generate adversarial inputs and it can
 
 ## 5. Real project example (honest bridge)
 
-How it would slot into BASES_PLAYWRIGHT-style delivery: tests live in the repo, run in GitHub Actions
-or Azure DevOps like Playwright tests, produce a report, and fail the pipeline below threshold.
+How it would slot into BASES_PLAYWRIGHT-style delivery: tests live in the repo, run in Azure DevOps,
+like Playwright tests, produce a report, and fail the pipeline below threshold.
 The skill I already have is the pipeline/gating side; the new part is the metric choice and threshold
 setting. I have not run DeepEval or Ragas on a real product.
 

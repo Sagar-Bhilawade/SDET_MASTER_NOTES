@@ -171,7 +171,7 @@ They're checking:
 
 **How to frame it:**
 
-> "Our setup uses GitHub Actions for deployment triggers with Azure DevOps orchestrating test execution on VMs, so I've worked across both. The GitHub Actions patterns are the same regardless.
+> "My day-to-day pipeline is Azure DevOps. The GitHub Actions patterns are the same underneath: triggers, caching, artifacts, secrets.
 >
 > The thing I'd emphasize is artifacts, because it's what makes CI failures actionable. Uploading the HTML report and traces with `if: always()` means a red build is a five-minute trace replay rather than an hour of guessing. Leaving off `if: always()` is the most common mistake I see — the step gets skipped on failure, which is precisely when you needed it.
 >

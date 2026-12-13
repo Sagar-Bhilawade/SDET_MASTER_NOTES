@@ -10,7 +10,7 @@ The Playwright-specific container detail is in `02_PLAYWRIGHT/05_CICD_AND_EXECUT
 
 ## Why It Matters (Interview Context)
 
-Kubernetes is on your resume and in your project description — *"Integrated Azure CI/CD pipelines and GitHub Actions for microservices within Kubernetes clusters."* That's an invitation to be asked about it.
+Kubernetes is on your resume and in your project description — *"Integrated Azure CI/CD pipelines for microservices within Kubernetes clusters."* That's an invitation to be asked about it. *(The resume bullet still says "and GitHub Actions": update it to match when the resume is revised.)*
 
 The risk: describing K8s in generic terms rather than from the testing angle. What they want is **what changes about testing when the app runs in Kubernetes.**
 
@@ -131,7 +131,7 @@ The risk: describing K8s in generic terms rather than from the testing angle. Wh
 
 **How to frame it:**
 
-> "On BASES_PLAYWRIGHT the application runs as microservices in Kubernetes, with Azure DevOps and GitHub Actions handling the pipeline. The thing that changes about testing is that the environment isn't a fixed target.
+> "On BASES_PLAYWRIGHT the application runs as microservices in Kubernetes, with Azure DevOps handling the pipeline. The thing that changes about testing is that the environment isn't a fixed target.
 >
 > The concrete example is rolling deployments. If tests start while a rollout is still in progress, some requests hit old pods and some hit new ones — and you get intermittent failures that look like flakiness and aren't. The fix is waiting on `kubectl rollout status` before the suite runs, rather than assuming the deployment command returning means the app is ready. That's a genuinely common source of CI-only failures that people don't think to look for.
 >

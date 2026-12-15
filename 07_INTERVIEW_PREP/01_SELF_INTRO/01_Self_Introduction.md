@@ -51,7 +51,6 @@ About 102 words, about 45 seconds. Memorize the shape, not the words.
 
 ## If they interrupt or probe
 
-- **Safe cut point:** after sentence 2. After sentence 3 you've still landed both tracks.
 - **"Tell me more about the 40 to 12."** → project stories note. Don't invent the mechanism; use only what is in your project story.
 - **"Which stack do you prefer?"** → *"Playwright for new work. Selenium taught me the fundamentals, and knowing both is why I choose tools by trade-off, not habit."*
 - **"What does AI-assisted QA mean for you?"** → GitHub Copilot Chat and Playwright CLI workflows for drafting and maintaining scripts, about a 30% efficiency gain. Practical, not agent architecture.
@@ -83,7 +82,7 @@ Concrete: *"Own and extend the Playwright framework, write and review UI and API
 - **Don't run past 60 seconds.** If you're still talking with no question, you've lost them. End on "why this role" and stop.
 - **Keep it strictly professional and SDET-focused.** Do not add unrelated personal or financial context.
 - **Match the metric to the track.** 40→12 is Playwright. Under 2% flaky and 300+ scenarios are Selenium/CIP. Don't cross them — the resume is open in front of them.
-- **Don't explain *how* you got 40→12 unless the project story backs it.** The old version of this note said "better parallel execution and removing wasted waits"; that detail isn't in the verified record, so it was removed.
+- **Don't explain *how* you got 40→12 beyond what's true.** The project stories note says sharding plus web-first assertions, tagged TODO(verify). Confirm that before you say it.
 
 ---
 

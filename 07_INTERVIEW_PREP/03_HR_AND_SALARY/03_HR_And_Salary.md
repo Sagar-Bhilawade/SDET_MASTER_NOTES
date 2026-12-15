@@ -2,7 +2,9 @@
 
 ## What it is
 
-The HR round: CTC negotiation, notice period, why you're leaving, background-verification (BGV) reality, and the career-pivot story if it comes up. This round rarely decides *whether* you get an offer — but it decides *how much the offer is for*, and a fumble here can cost you 2-4 LPA on the number that matters most.
+The HR round: CTC negotiation, notice period, why you're leaving, background-verification (BGV) reality, and the career-pivot story if it comes up. This round rarely decides *whether* you get an offer — but it decides *how much the offer is for*, and a fumble here can cost you 2-4 LPA.
+
+This note has **one 45-second answer per question** (six below). Rehearse each one separately.
 
 ---
 
@@ -10,19 +12,59 @@ The HR round: CTC negotiation, notice period, why you're leaving, background-ver
 
 You're at 13.1 LPA targeting 20-24. That's a 55-85% jump, which is achievable but only if you negotiate deliberately. The HR conversation is where most engineers give the money back — by anchoring low, apologizing for their range, or revealing their current CTC before they have leverage. Your technical rounds earn the offer; this round sizes it.
 
-**The BGV reality that shapes everything:** at the 20-24 band, background verification *will* check your dates and likely your last-drawn salary. Your resume dates are trivially verifiable. So the strategy is never to lie about numbers — it's to negotiate on *scope and market rate*, and to let your genuine strengths (rare Playwright depth, two-stack range, certifications) justify the jump.
+**The BGV reality that shapes everything:** at the 20-24 band, background verification *will* check your dates and likely your last-drawn salary. So the strategy is never to lie about numbers — it's to negotiate on *scope and market rate*, and let your genuine strengths justify the jump.
 
 ---
 
-## The salary conversation
+## Project example
 
-### The core answer
+The proof behind the number, all from the resume:
 
-> "Based on the scope of this role and my experience across both a modern Playwright stack and a legacy Selenium one, I'm looking in the range of 20 to 24. I'm open to discussing where in that range makes sense given the full package."
+- **BASES_PLAYWRIGHT (Jan 2025 – present):** Playwright, TypeScript, Azure DevOps. CI feedback loop 40 → 12 min. AI-assisted workflows, about 30% efficiency gain.
+- **CIP_LEGACY (Nov 2022 – Dec 2024):** Selenium, Java, RestAssured, TestNG, Maven, Jenkins. 300+ scenarios, flakiness under 2%.
+- **Certifications:** ISTQB CTFL (Feb 2026), Azure AZ-900 (Jan 2026). **Two Quarterly Awards** at NielsenIQ.
 
-Calm, no apology, anchored on scope. Then **stop talking.** The silence after a number is theirs to fill, not yours.
+Two stacks, framework ownership, certifications and awards: that is the case for 20-24.
 
-### The rules
+---
+
+## Answer (say this)
+
+Stop talking after you say the number. The silence is theirs to fill.
+
+### "What are your salary expectations?"
+
+> "Based on the scope of this role and my experience across both a modern Playwright stack and a legacy Selenium one, I'm looking in the range of 20 to 24 total CTC. I'm open to discussing where in that range makes sense, given the full package: base, variable and any joining component. I have four-plus years across manual and automation testing, I own framework design on the Playwright side, and I hold ISTQB and Azure certifications. I'd rather talk about the value of the role than anchor on one number, so I'm happy to hear how you've scoped it."
+
+### "What's your current CTC?"
+
+> "My current fixed is 13.1. I'll be candid that it's below market for four-plus years of SDET work across manual and automation testing, with framework ownership across two stacks, and that's part of why I'm looking. I'm not asking for a premium; I'm asking to be paid market rate for the role you're hiring for. What I'm focused on is the value I bring here, and for this scope I'm looking at 20 to 24. I'd like to see the full breakdown of your offer before comparing numbers, and I'm happy to discuss how I got to that range."
+
+### "That's a big hike over your current."
+
+> "It is a big step relative to my current, and I'd argue my current is the anomaly, not my ask. If you look at what the market pays for real Playwright framework experience, plus a legacy Selenium stack and ISTQB and Azure certification, 20 to 24 is where it sits. I'm not asking for a premium; I'm asking to be paid market for the role you're hiring for. I've owned framework design, cut a CI feedback loop from 40 minutes to 12, and worked across both paradigms, and I'm happy to walk you through any of that."
+
+### "Why are you leaving?"
+
+**The iron rule: never criticize NielsenIQ.** Forward-looking only.
+
+> "I've had genuinely good range at NielsenIQ. I built in the legacy Selenium stack, then owned framework design on the modern Playwright side. What I'm looking for now is more scope on the architecture and strategy side: owning the quality approach across teams, mentoring, and making tooling decisions rather than implementing someone else's. That's the direction I've been moving, and I want to do it with more ownership than my current scope allows. So I'm moving toward something, not away from something, and this role looks like the right place for that."
+
+### "What's your notice period?"
+
+> "My notice period is 60 days. I'm happy to explore whether it can be shortened through buyout or accrued leave, and I'll be transparent about the timeline once I have an offer to work with. I'd rather commit to a realistic date and hand over properly than promise something I can't keep, because a clean handover matters to me. If you have a hard start date, tell me and I'll see what's possible with my current employer, but I can't commit to a specific number of days before I have a written offer in hand."
+
+### "Tell me about your background / why testing?" *(only if it comes up)*
+
+> "My degree was in civil engineering, but I moved into software deliberately. I did the PG-DAC program at Sunbeam Pune to build the computer science foundation properly, and I came into testing early. I found that the engineering side of QA, framework design, CI and systems thinking, was where I was strongest, and I've built my whole career there since, now with over four years of experience. The pivot wasn't drift; it was a decision I committed to, and it paid off in framework ownership across two different stacks."
+
+Keep it professional and NielsenIQ-focused. No unrelated private-work details or personal financial context.
+
+---
+
+## Why each piece is there
+
+### The negotiation rules
 
 | Rule | Why |
 |------|-----|
@@ -32,53 +74,20 @@ Calm, no apology, anchored on scope. Then **stop talking.** The silence after a 
 | **Talk total CTC, then components** | Base vs variable vs joining bonus matters; a 24 with 40% variable isn't a 24 |
 | **Current CTC is 13.1 — state it plainly if asked** | It's verifiable at BGV. Don't inflate it. Pivot immediately to market rate |
 
-### When they ask "what's your current CTC?"
-
-Answer honestly, then reframe fast:
-
-> "My current fixed is 13.1. I'll be candid that it's below market for 4+ years of SDET work across manual and automation testing with framework ownership across two stacks — which is part of why I'm looking. What I'm focused on is the value for this role, and that's the 20-24 range."
-
-Honesty on the number + immediate pivot to market rate. You're not hiding 13.1 — you're framing it as *the reason you're worth more elsewhere*, which is true.
-
-### When they push back: "that's a big hike over your current"
-
-> "It is relative to my current, and I'd argue my current is the anomaly, not my ask. If you look at what the market pays for real Playwright framework experience plus a legacy stack and ISTQB/Azure certification, 20-24 is where it sits. I'm not asking for a premium — I'm asking to be paid market for the role you're hiring for."
-
-Never concede that 13.1 is your "real" worth. It's the below-market baseline you're leaving.
+- **Honesty on 13.1, then pivot to market rate.** You're not hiding it. You're framing it as the reason you're worth more elsewhere, which is true. Never concede that 13.1 is your "real" worth.
+- **"Moving toward, not away".** It also quietly justifies the senior title and the jump: you're growing into a bigger role, not fleeing a bad one.
+- **Notice is a negotiation chip.** If they need someone faster and you have buyout flexibility, use it; don't give it away free.
+- **The pivot is a strength when owned as deliberate.** It shows self-awareness and follow-through.
 
 ---
 
-## Why you're leaving
+## If they interrupt or probe
 
-**The iron rule: never criticize NielsenIQ.** Complaining about your current employer signals you'll do the same about them, and it makes you sound like the problem left, not the opportunity.
-
-Forward-looking, always:
-
-> "I've had genuinely good range at NielsenIQ — I built in the legacy Selenium stack and then owned framework design on the modern Playwright side. What I'm looking for now is more scope on the architecture and strategy side: owning the quality approach across teams, mentoring, being the person making tooling decisions rather than implementing someone else's. That's the direction I've been moving, and I want to do it with more ownership than my current scope allows."
-
-No complaints. It also quietly justifies the senior title and the salary jump — you're growing into a bigger role, not fleeing a bad one.
-
----
-
-## Notice period
-
-Be straight and specific. Know your actual notice (typically 60-90 days in Indian IT).
-
-> "My notice is [X] days. I'm happy to explore whether it can be brought down through buyout or accrued leave, and I'll be transparent about the timeline once I have an offer to work with."
-
-If they need someone faster and you have flexibility (buyout), that's a negotiation chip — use it, don't give it away free.
-
----
-
-## The career-pivot story (if it comes up)
-
-Your background — civil engineering B.Tech, then PG-DAC at Sunbeam, then SDET — is a *strength* when framed as deliberate, not accidental. This is legitimate HR-round material when kept professional, focused, and resume-backed.
-
-> "My degree was in civil engineering, but I moved into software deliberately — did the PG-DAC program at Sunbeam Pune to build the CS foundation properly, and came into testing early. I found the engineering side of QA — framework design, CI, systems thinking — was genuinely where I was strongest, and I've built my whole career there since. The pivot wasn't drift; it was a decision I committed to and it paid off."
-
-Owns the pivot as intentional. Shows self-awareness and follow-through — both senior signals.
-
-Keep the answer professional and NielsenIQ-focused. Do not add unrelated private-work details or personal financial context; they distract from the SDET story and create negotiation noise for zero upside.
+- **"What's your expected fixed vs variable?"** → Talk total CTC first, then components. A 24 with 40% variable isn't a 24.
+- **"Can you match your current plus 30%?"** → Don't anchor on current. *"I'd rather anchor on the role's scope and market rate: 20 to 24."*
+- **"Can you join in 30 days?"** → Your notice is 60. Say you'll explore buyout, but commit to nothing before a written offer.
+- **"Are you willing to relocate?"** → Pune-based. Be honest; a mismatch found later can void an offer.
+- **"Will you share your payslips?"** → Honest answer, because BGV will find the truth anyway.
 
 ---
 

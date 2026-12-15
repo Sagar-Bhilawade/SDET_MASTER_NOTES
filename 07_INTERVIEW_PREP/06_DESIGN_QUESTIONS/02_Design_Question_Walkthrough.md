@@ -1,6 +1,6 @@
-# Interview Masterclass - The Design Question: A Full Worked Example
+# The Design Question — A Full Worked Example
 
-## What This Topic Covers
+## What it is
 
 The open-ended design question — the one that most often decides a senior offer.
 
@@ -10,7 +10,36 @@ There's no single right answer. They're watching your **process**: do you gather
 
 ---
 
-## The Shape of a Good Answer
+## Why it matters
+
+The design question scores **process, not architecture**. Candidates who skip step 1 and start listing folders read as expensive: in real work, someone who builds without gathering context wastes a quarter. A candidate who asks, states assumptions, sequences delivery and names risks reads as someone you'd trust with the framework.
+
+---
+
+## Project example
+
+Your real anchors for this answer, from the resume:
+
+- **BASES_PLAYWRIGHT:** Playwright + TypeScript framework with fixtures, API-assisted setup/cleanup, CI feedback loop 40 → 12 min.
+- **CIP_LEGACY:** Selenium + Java, 300+ scenarios, ThreadLocal parallel stability, flakiness under 2%.
+
+The worked example below (the greenfield app) is **standard practice, not a claim that you built this exact system**. Say "here's how I'd approach it", and use the anchors above for "I've done a version of this".
+
+*TODO(practice-project): replace the greenfield example with a real practice project once it exists.*
+
+---
+
+## Answer (say this)
+
+### "How would you build a test strategy and framework from scratch?"
+
+> "I'd start with four or five questions: the application, the team, the current pain, release cadence and existing CI. Then I'd state my assumptions out loud and move on. Strategy comes before framework: API tests for logic, UI only for critical journeys, and nothing automated while it's being redesigned. The framework would be Playwright with TypeScript, using fixtures, API seeding and storage-state auth, each with a named cost. I'd ship a thin pipeline in week one, the critical journeys by month one, and tiered execution by month three. The risks are adoption and over-engineering: this design is right at 300 tests and wrong at 20."
+
+---
+
+## Why each piece is there
+
+### The shape of a good answer
 
 ```
 1. Clarify         (2 min)  — ask before designing
@@ -22,9 +51,9 @@ There's no single right answer. They're watching your **process**: do you gather
 
 **The most common failure is skipping step 1.** Candidates hear "design a framework" and start listing folders. Interviewers are specifically watching whether you ask questions — because in real work, someone who builds without gathering context is expensive.
 
----
+### The full worked walkthrough
 
-## STEP 1: Clarify (ask 4-5, not 20)
+### STEP 1: Clarify (ask 4-5, not 20)
 
 > "Before I design anything, a few questions:
 >
@@ -44,9 +73,7 @@ Then — and this matters — **make assumptions explicitly and move on:**
 
 This shows you can operate with incomplete information rather than being blocked by it, which is exactly the real-world skill.
 
----
-
-## STEP 2: Strategy Before Framework
+### STEP 2: Strategy Before Framework
 
 > "Before the framework, what we're testing and at what level — because that decision drives everything else.
 >
@@ -58,9 +85,7 @@ This shows you can operate with incomplete information rather than being blocked
 >
 > **What I'd explicitly not automate yet:** anything under active redesign. Automating a moving target means rewriting weekly, and the noise teaches the team to ignore red."
 
----
-
-## STEP 3: The Framework
+### STEP 3: The Framework
 
 > "Playwright with TypeScript, given the team's JavaScript comfort and a modern SPA. Built-in API testing means one framework rather than a separate HTTP client.
 >
@@ -85,9 +110,7 @@ This shows you can operate with incomplete information rather than being blocked
 >
 > **Locator strategy:** role-based first, `data-testid` second, CSS as genuine last resort. And I'd want `data-testid` treated as a contract with the dev team — added when the feature is built, removal understood as a breaking change. That's the organizational half, and it's the half that determines whether the convention survives."
 
----
-
-## STEP 4: Sequence It
+### STEP 4: Sequence It
 
 This is where many candidates lose the thread — they describe an end state without saying how to get there.
 
@@ -105,9 +128,7 @@ This is where many candidates lose the thread — they describe an end state wit
 
 **Why sequencing matters:** it shows you deliver value incrementally rather than disappearing for a quarter. Every engineering manager has been burned by someone who built a beautiful framework nobody asked for.
 
----
-
-## STEP 5: Name the Risks
+### STEP 5: Name the Risks
 
 > "Three things I'd watch:
 >
@@ -119,7 +140,7 @@ This is where many candidates lose the thread — they describe an end state wit
 
 ---
 
-## Variations You Should Be Ready For
+## If they interrupt or probe
 
 **"The team has no automation experience."**
 → Shift heavily toward adoption. Simpler framework, more documentation, one exemplary test to copy, pairing built into the plan. The best framework nobody can maintain is worthless.
@@ -135,7 +156,23 @@ This is where many candidates lose the thread — they describe an end state wit
 
 ---
 
-## What They're Scoring
+## Common interview Q&A
+
+**Q: "Why Playwright and not Selenium for this?"**
+Team JavaScript comfort, a modern SPA, built-in API testing in one framework. And honestly: for a Java team with a working Selenium grid I'd say don't migrate. See the tool selection note.
+
+**Q: "How would you decide what to automate first?"**
+Revenue and trust paths: login, checkout, whatever moves money or data. Not anything under active redesign.
+
+**Q: "How do you stop the framework becoming a one-person tool?"**
+Pair early, hand over ownership of an area fast, keep the design right-sized for the team.
+
+**Q: "How do you know it's working?"**
+First-attempt pass rate, execution time trend, escape rate, and production bugs converted into tests.
+
+---
+
+## What they're scoring
 
 | Signal | Weak | Strong |
 |--------|------|--------|
@@ -148,7 +185,7 @@ This is where many candidates lose the thread — they describe an end state wit
 
 ---
 
-## Common Failure Modes
+## Weak areas to watch
 
 ❌ **Designing before asking.** The most common and most costly.
 
@@ -164,7 +201,7 @@ This is where many candidates lose the thread — they describe an end state wit
 
 ---
 
-## Key Takeaway
+## Key takeaway
 
 The design question scores **process, not architecture**.
 
@@ -176,9 +213,7 @@ And the line that shows genuine judgement:
 
 > **"This design is right at 300 tests and wrong at 20. Building for scale you don't have is just overhead."**
 
----
-
-## Design Question Checklist
+### Checklist
 
 ✅ 4-5 clarifying questions before designing
 ✅ Assumptions stated explicitly, then move forward
@@ -188,7 +223,3 @@ And the line that shows genuine judgement:
 ✅ Adoption and ownership addressed
 ✅ Risks named unprompted
 ✅ Scale-appropriateness acknowledged
-
----
-
-**Remember:** They're not buying your architecture. They're buying how you got to it. 🎯

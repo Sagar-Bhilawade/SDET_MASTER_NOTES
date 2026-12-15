@@ -1,16 +1,14 @@
-# Interview Masterclass - Communication: How Senior Engineers Answer
+# Communication — How Senior Engineers Answer
 
-## What This Topic Covers
+## What it is
 
 Not *what* to say — the other notes cover that. This is **how** to say it.
 
-Two candidates with identical technical knowledge get different offers, and the difference is almost always structure. One rambles for four minutes and never lands a point. The other answers in ninety seconds with a clear claim, a reason, and an example.
-
-At 20 LPA you're being assessed on whether you can explain technical decisions to people who will have to act on them. That's a communication skill, and it's testable in an interview.
+Two candidates with identical technical knowledge get different offers, and the difference is almost always structure. One rambles for four minutes and never lands a point. The other answers in ninety seconds with a clear claim, a reason, and an example. At 20 LPA you're assessed on whether you can explain technical decisions to people who will have to act on them.
 
 ---
 
-## Why It Matters
+## Why it matters
 
 Interviewers are forming three judgements at once:
 1. **Does this person know the material?**
@@ -21,24 +19,38 @@ You can pass (1) and fail (2) and (3). It happens constantly, and the feedback i
 
 ---
 
-## The Core Structure: Claim → Reason → Example → Trade-off
+## Project example
+
+The structure applied to a real answer — **Claim → Reason → Example → Trade-off**:
 
 Almost every good technical answer follows this shape.
 
 > **Claim:** "I use role-based locators as the default."
 > **Reason:** "They're tied to what an element *is* rather than how it's styled, so a redesign doesn't break them."
-> **Example:** "On our suite, that's what let us survive design changes without a wave of failures."
+> **Example:** "That's what lets a suite survive a redesign without a wave of failures." *(TODO(verify): swap in a real example from your suite if you have one.)*
 > **Trade-off:** "The cost is that they're sensitive to copy changes, so for anything without a meaningful role I use `data-testid` instead."
 
 Ninety seconds. Complete. Nothing wasted.
 
 **Why the trade-off line matters so much:** it's the single highest-value sentence in a senior interview. It converts "this person knows a technique" into "this person has actually used it and knows where it hurts." Most candidates never say it, so it stands out immediately.
 
+Every design answer in every other note should be built this way.
+
 ---
 
-## The Seven Rules
+## Answer (say this)
 
-### 1. Answer the question first, then elaborate
+### "How do you communicate technical decisions?"
+
+> "I lead with the decision and the reason, then name the trade-off. In a design discussion people don't only need what I chose; they need why, because that's what lets them disagree usefully or reuse the reasoning. For example, I use role-based locators as the default because they survive redesigns, and the cost is sensitivity to copy changes, so I fall back to test IDs. I answer the question first, keep numbers I can defend, and say I haven't hit that, my instinct would be X, instead of bluffing. A proposal that sounds free doesn't survive the first time reality contradicts it."
+
+---
+
+## Why each piece is there
+
+### The seven rules
+
+#### 1. Answer the question first, then elaborate
 
 ❌ *"So there are a few different types of waits, and historically in Selenium you'd have implicit and explicit, and then there's the fluent wait which…"* — thirty seconds in, no answer yet.
 
@@ -48,7 +60,7 @@ Lead with the answer. Interviewers are pattern-matching for whether you *have* o
 
 ---
 
-### 2. Give the headline before the detail
+#### 2. Give the headline before the detail
 
 Say what you're about to explain, then explain it.
 
@@ -58,7 +70,7 @@ Now the interviewer has a frame to hang the detail on. Without it, they're holdi
 
 ---
 
-### 3. Use numbers, but only ones you can defend
+#### 3. Use numbers, but only ones you can defend
 
 *"It got faster"* is weak. *"It went from about 30 minutes to under 10"* is strong.
 
@@ -66,7 +78,7 @@ But every number invites a follow-up. Round, confident, defensible numbers beat 
 
 ---
 
-### 4. Say "I don't know" properly
+#### 4. Say "I don't know" properly
 
 There's a version that costs you nothing and a version that costs you the offer.
 
@@ -78,7 +90,7 @@ That answer demonstrates honesty, a diagnostic instinct, and comfort with uncert
 
 ---
 
-### 5. Make it concrete fast
+#### 5. Make it concrete fast
 
 Abstract explanations are hard to follow and easy to fake. One concrete example does more work than three paragraphs of theory.
 
@@ -88,7 +100,7 @@ That's a whole concept in two sentences because it's grounded.
 
 ---
 
-### 6. Signal the shape of long answers
+#### 6. Signal the shape of long answers
 
 For anything over a minute:
 
@@ -98,15 +110,13 @@ This does two things: it stops you rambling, and it gives the interviewer permis
 
 ---
 
-### 7. Check in on long answers
+#### 7. Check in on long answers
 
 > *"Is that the level of detail you wanted, or should I go deeper on the framework side?"*
 
 This reads as senior because it's what you'd do in a real design discussion. It also rescues you if you've misread the question — far better to find out at 60 seconds than at four minutes.
 
----
-
-## Handling Pressure
+### Handling pressure
 
 **When they challenge your answer:**
 
@@ -124,9 +134,7 @@ Say so and correct it. *"Actually, let me correct that — I said X, it's really
 
 Ask. *"When you say scale — do you mean number of tests, team size, or environments?"* Answering the wrong question well is worse than clarifying.
 
----
-
-## What Distinguishes Senior Communication
+### What distinguishes senior communication
 
 | Mid-level | Senior |
 |-----------|--------|
@@ -139,7 +147,32 @@ The pattern: **senior answers include the cost, the reasoning, and the boundary 
 
 ---
 
-## Common Failure Modes
+## If they interrupt or probe
+
+- **They cut in mid-answer:** stop cleanly and answer what they asked. Your first two sentences already carried the point.
+- **They challenge your answer:** hold your reasoning, stay genuinely open. *"That's fair, where I'd push back is X because Y. If the constraint is Z, I'd agree yours is better."*
+- **You realize you're wrong:** say so. *"Let me correct that — I said X, it's really Y."*
+- **You don't understand the question:** ask. *"When you say scale, do you mean tests, team size, or environments?"*
+
+---
+
+## Common interview Q&A
+
+**Q: "How do you explain a technical decision to a non-technical stakeholder?"**
+Lead with the outcome in their language (risk, time, cost), then one line on the trade-off. Keep the mechanics for the follow-up.
+
+**Q: "What do you do when you don't know the answer?"**
+*"I haven't hit that specific case. My instinct would be to check X first, because it's the most common cause of that symptom, but I'd want to confirm rather than guess."* Honest, diagnostic, comfortable with uncertainty.
+
+**Q: "Tell me about a time you disagreed with a colleague."**
+Hold the position, ask what's behind theirs, land on a combined outcome. Full story in the behavioral note.
+
+**Q: "How do you keep long answers on track?"**
+Signpost ("three parts, I'll go quickly") and check in ("is that the level of detail you wanted?").
+
+---
+
+## Weak areas to watch
 
 ❌ **The tour.** Being asked one thing and describing your entire framework. Answer what was asked.
 
@@ -155,28 +188,7 @@ The pattern: **senior answers include the cost, the reasoning, and the boundary 
 
 ---
 
-## Your 30-Second Answer About Communication
-
-If asked directly how you communicate technical decisions:
-
-> "I lead with the decision and the reason, then the trade-off. In a design discussion the thing people need isn't what I chose, it's why — because that's what lets them disagree usefully or apply the same reasoning elsewhere. And I'm explicit about what a choice costs, because a proposal that sounds free doesn't survive the first time reality contradicts it."
-
----
-
-## Practice Method
-
-For each of your prepared topics, do this once out loud:
-
-1. **Answer in 30 seconds.** Forces you to find the core claim.
-2. **Answer in 2 minutes.** Adds reasoning and example.
-3. **Say the trade-off.** One sentence: what does this cost?
-4. **Answer the obvious follow-up.** For every answer, there's a "why" or "what if" coming. Have it ready.
-
-Do it out loud, not in your head. The gap between "I understand this" and "I can explain this cleanly" only shows up when you speak it — and an interview is the worst place to discover it.
-
----
-
-## Key Takeaway
+## Key takeaway
 
 Structure beats volume. The shape that works:
 
@@ -190,9 +202,7 @@ And the one that saves you when you're out of depth:
 
 > **"I haven't hit that — my instinct would be X, but I'd want to confirm rather than guess."**
 
----
-
-## Communication Checklist
+### Checklist
 
 ✅ Answer first, elaborate second
 ✅ Headline before detail
@@ -203,7 +213,3 @@ And the one that saves you when you're out of depth:
 ✅ "I don't know" said cleanly, with an instinct attached
 ✅ Clear separation of "I" and "we"
 ✅ Practiced out loud, not silently
-
----
-
-**Remember:** They're not just testing what you know. They're testing whether you'd be useful in a room. 🎯

@@ -4,6 +4,8 @@
 
 A repeatable method for preparing for a *specific* company's interview, rather than generic prep. Not a list of companies — a process you run in 30-45 minutes per company that tells you what to emphasize, what they'll probe, and what smart questions to ask back.
 
+The **real** per-company prep (JD card, stack revision, last-hour sheet) lives in `TEMP_INTERVIEW_PREP/<date>_<company>_<stack>/`, not here. This note holds only the method and the two answers you give every time.
+
 ---
 
 ## Why it matters
@@ -14,7 +16,42 @@ You're applying at volume through the [job pipeline](../../../JOB_PIPELINE/), so
 
 ---
 
-## The 30-minute research pass
+## Project example
+
+For a data-heavy analytics company (your natural fit): the prep card writes itself —
+1. *Emphasize:* BASES Playwright data-validation + DB testing; the two-track range.
+2. *They'll probe:* how you validate large datasets, test-data isolation, DB-to-UI consistency.
+3. *My gap to defend:* if they use a tool I don't (e.g. a specific data pipeline), acknowledge and bridge from what I know.
+4. *Questions:* suite health, framework state, data-seeding strategy.
+
+For a Java enterprise modernizing to Playwright — the *perfect* fit for your story:
+1. *Emphasize:* "I've done exactly this transition — two years Selenium/Java, then owned the Playwright migration."
+2. *They'll probe:* migration strategy, what to migrate vs leave, team adoption.
+3. *Questions:* "What's driving the migration, and what's the current suite's state?"
+
+**Standard-practice sample, not a claim about a real company:** the two cards above are worked examples of the method. Replace them with the real card once you have a real JD.
+
+---
+
+## Answer (say this)
+
+Fill the bracketed parts from your 4-line prep card. The sample below assumes a Java enterprise modernizing to Playwright.
+
+### "Why do you want to work here?"
+
+> "You're moving from Selenium to Playwright, and that's the exact transition I've lived. I spent two years on an enterprise Selenium and Java stack, with over 300 scenarios and flakiness under 2%, and then owned a Playwright and TypeScript framework where I cut the CI feedback loop from 40 minutes to 12. So I can contribute from week one instead of ramping up, and I understand both what you'd keep and what you'd leave behind. I'd also like to learn how you approach test strategy at your scale, because that's the direction I'm growing in."
+
+### "What do you know about what we do?"
+
+> "From your job description and your engineering posts, you run a data-heavy product with a TypeScript front end and a Java backend, and you're consolidating on one automation framework. That maps to my experience on two fronts: validating data-heavy analytics products, including database-to-UI consistency, and building API-assisted setup so UI tests start from a reliable state. What I'd want to understand is the current state of the suite: flakiness, CI time and who owns it. That tells me where I'd make the biggest difference in the first ninety days."
+
+The "What do you know" answer is a **model with placeholder facts**. Replace "your job description and your engineering posts" with what you actually read. Never state a fact about the company you didn't verify.
+
+---
+
+## Why each piece is there
+
+### The 30-minute research pass
 
 Run this before any scheduled interview. Five inputs, one output.
 
@@ -32,9 +69,7 @@ Run this before any scheduled interview. Five inputs, one output.
 3. *My gap to defend:* (anything in the JD I'm light on)
 4. *Questions to ask them:* (2-3 specific ones)
 
----
-
-## Positioning by company type
+### Positioning by company type
 
 Your two-track story is an asset because you can aim it. Read the company, then pick the lead.
 
@@ -50,9 +85,7 @@ Your two-track story is an asset because you can aim it. Read the company, then 
 **Data / analytics domain (like your BASES work)** → Lean into DB validation + data-heavy testing.
 > This is where your SQL, database testing strategy, and data-management notes shine. You've validated data-heavy products for years — say so.
 
----
-
-## Questions to ask them (and why)
+### Questions to ask them (and why)
 
 Asking good questions is half the fit signal. Prepare 3-4 per company; ask 2-3. Aim for questions that reveal you think like an owner.
 
@@ -66,18 +99,11 @@ Asking good questions is half the fit signal. Prepare 3-4 per company; ask 2-3. 
 
 ---
 
-## Real project example
+## If they interrupt or probe
 
-For a data-heavy analytics company (your natural fit): the prep card writes itself —
-1. *Emphasize:* BASES Playwright data-validation + DB testing; the two-track range.
-2. *They'll probe:* how you validate large datasets, test-data isolation, DB-to-UI consistency.
-3. *My gap to defend:* if they use a tool I don't (e.g. a specific data pipeline), acknowledge and bridge from what I know.
-4. *Questions:* suite health, framework state, data-seeding strategy.
-
-For a Java enterprise modernizing to Playwright — the *perfect* fit for your story:
-1. *Emphasize:* "I've done exactly this transition — two years Selenium/Java, then owned the Playwright migration."
-2. *They'll probe:* migration strategy, what to migrate vs leave, team adoption.
-3. *Questions:* "What's driving the migration, and what's the current suite's state?"
+- **"Why us over other offers?"** → Tie one specific thing to one of your strengths. Never "growth" or "great company".
+- **"What do you know about our stack?"** → Say what the JD and their blog say, then bridge to your closest experience. If they use a tool you don't, acknowledge it and bridge.
+- **"Do you have any questions for us?"** → Always yes. Two prepared questions minimum.
 
 ---
 

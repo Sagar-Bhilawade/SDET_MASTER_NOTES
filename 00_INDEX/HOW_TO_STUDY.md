@@ -2,7 +2,7 @@
 
 The topic list now lives in SDET_MASTER_NOTES. This file is only about METHOD.
 
-No fixed schedule. No daily quota. Study when there's time — one topic or ten.
+No fixed schedule. No daily quota. Study when there's time — one topic or ten. Pace is Sagar's call: as many notes per sitting as feels comfortable, never a one-per-day cap.
 
 ## The Prep Model
 

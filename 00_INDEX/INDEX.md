@@ -453,4 +453,4 @@ Every note now follows topic-first learning:
 10. 2-minute answer · 11. Interview Q&A · 12. Quick revision points
 
 Plus comparison tables, checklists, and code patterns where useful.
-Template: `00_INDEX/NOTE_TEMPLATE.txt`
+Template: `00_INDEX/NOTE_TEMPLATE.md`

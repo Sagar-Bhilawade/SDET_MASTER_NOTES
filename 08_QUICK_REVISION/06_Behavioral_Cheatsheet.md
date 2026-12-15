@@ -19,15 +19,17 @@ Two rules: **separate "I" vs "we"** (they can't credit what they can't attribute
 
 ---
 
-## The self-intro (30 sec, memorize the shape)
+## The self-intro (45 sec, one answer, memorize the shape)
 
-> "SDET, 4+ years at NielsenIQ across manual and automation testing. Current track:
-> Playwright + TypeScript UI E2E automation with API-assisted setup/cleanup, fixtures,
-> AI-assisted QA workflows, and CI execution. Earlier: Selenium + Java with RestAssured,
-> SQL validation, and Jenkins. ISTQB CTFL and Azure AZ-900 certified. Looking for an SDET
-> role with more ownership of automation strategy and quality engineering."
+> "I'm an SDET with 4+ years at NielsenIQ across manual and automation testing, and I've
+> worked on two stacks. Right now I build Playwright and TypeScript UI automation with
+> API-assisted setup and cleanup, which cut our CI feedback loop from 40 minutes to 12.
+> Before that I spent two years on an enterprise Selenium and Java stack with RestAssured,
+> SQL checks and Jenkins — 300-plus scenarios, flakiness kept under 2%. I'm ISTQB CTFL and
+> Azure AZ-900 certified, and I'm looking for an SDET role with more ownership of
+> automation strategy."
 
-Present-first. Playwright leads. One metric. End on why. **Never** narrate from college. See `07/01`.
+Present-first. Playwright leads. One metric per track (40→12 Playwright; 300+ / under 2% Selenium). End on why. **Never** narrate from college. See `07/01`.
 
 ---
 

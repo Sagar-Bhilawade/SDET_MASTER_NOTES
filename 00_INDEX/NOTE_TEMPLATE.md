@@ -11,7 +11,8 @@
 
 ## Rules for both
 
-- ONE answer per note: about 45 seconds, about 100 words.
+- ONE answer per note: about 45 seconds, **100-110 words, never more**. Longer and the
+  interviewer gets bored or cuts in. Depth belongs in the Q&A and follow-ups.
   No 30-second version. No 2-minute version.
 - The FIRST TWO SENTENCES must work alone. If the interviewer cuts in
   after sentence 2, the point has already landed.
@@ -57,7 +58,7 @@
   + TODO(practice-project) tag
 
 ## Answer (say this)
-- ONE answer, about 45 seconds, about 100 words
+- ONE answer, about 45 seconds, 100-110 words
 - Sentences 1-2: the complete answer on its own
 - Then one example, then stop
 
@@ -86,8 +87,13 @@ There is no topic to explain here. The Answer *is* the note.
 - What the interviewer is really checking
 - What a weak version sounds like
 
+## Project example
+- REAL: BASES_PLAYWRIGHT or CIP_LEGACY, straight from the resume
+- or STANDARD PRACTICE + TODO(practice-project) tag
+- Delivery notes need this too: the answer is only believable with a project behind it
+
 ## Answer (say this)
-- ONE answer, about 45 seconds, about 100 words
+- ONE answer, about 45 seconds, 100-110 words
 - Sentences 1-2 stand alone
 - Facts only from the resume and the verified metrics table
 - Note with many questions (HR, behavioral, design questions):
@@ -96,9 +102,11 @@ There is no topic to explain here. The Answer *is* the note.
 
 ## Why each piece is there
 - What each sentence is doing and what it protects you from
+- Discussed together while preparing, not memorised
+
 
 ## If they interrupt or probe
-- Where it is safe to cut
+- Follow-ups to expect, discussed together while preparing
 - Follow-up questions to expect, with a one-line reply each
 
 ## Common interview Q&A

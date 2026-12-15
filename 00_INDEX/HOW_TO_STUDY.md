@@ -14,7 +14,7 @@ Every session has three parts. The second one is where the value is.
 
 2. RECALL - OUT LOUD
    - Close the note
-   - Say the ONE 45-second answer (about 100 words) out loud, not in your head
+   - Say the ONE 45-second answer (100-110 words) out loud, not in your head
    - Repeat until you know it by heart
    - Only the Answer section is rehearsed. Everything else is for understanding
 

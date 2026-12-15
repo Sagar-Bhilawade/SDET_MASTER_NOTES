@@ -14,11 +14,22 @@ The rule: **professional only, present-first, ending on why this role.** Nothing
 
 ---
 
+## Project example
+
+The opener *is* the project example in compressed form. The two anchors:
+
+- **BASES_PLAYWRIGHT (Track 1, Jan 2025 – present):** Playwright, TypeScript, GitHub Copilot Chat, Playwright CLI workflows, Azure DevOps — UI E2E with API-assisted setup/cleanup, 40→12 min CI.
+- **CIP_LEGACY (Track 2, Nov 2022 – Dec 2024):** Selenium, Java, RestAssured, TestNG, Maven, SQL, Jenkins — 300+ scenarios, under 2% flaky.
+
+If they want to go deeper on either, that's the [project stories](../02_PROJECT_STORIES/02_Project_Stories.md) note.
+
+---
+
 ## Answer (say this)
 
-> "I'm an SDET with 4+ years at NielsenIQ across manual and automation testing, and I've worked on two stacks. Right now I build Playwright and TypeScript UI automation with API-assisted setup and cleanup, which cut our CI feedback loop from 40 minutes to 12. Before that I spent two years on an enterprise Selenium and Java stack with RestAssured, SQL checks and Jenkins — 300-plus scenarios, flakiness kept under 2%. I'm ISTQB CTFL and Azure AZ-900 certified, and I'm looking for an SDET role with more ownership of automation strategy."
+> "I'm an SDET with 4+ years at NielsenIQ across manual and automation testing, and I've worked on two stacks. Right now I build Playwright and TypeScript UI automation with API-assisted setup and cleanup, which cut our CI feedback loop from 40 minutes to 12. Before that I spent two years on an enterprise Selenium and Java stack with RestAssured, SQL checks and Jenkins, with 300-plus automated scenarios and flakiness kept under 2%. I'm ISTQB CTFL and Azure AZ-900 certified, and I use AI-assisted workflows practically in my daily work. I'm now looking for an SDET role with more ownership of automation strategy."
 
-About 90 words, about 45 seconds. Memorize the shape, not the words.
+About 102 words, about 45 seconds. Memorize the shape, not the words.
 
 **If they cut in after sentence 2**, you've already said it: who you are, your current stack, and your headline result.
 
@@ -45,17 +56,6 @@ About 90 words, about 45 seconds. Memorize the shape, not the words.
 - **"Which stack do you prefer?"** → *"Playwright for new work. Selenium taught me the fundamentals, and knowing both is why I choose tools by trade-off, not habit."*
 - **"What does AI-assisted QA mean for you?"** → GitHub Copilot Chat and Playwright CLI workflows for drafting and maintaining scripts, about a 30% efficiency gain. Practical, not agent architecture.
 - **"Why leave?"** → ownership of automation strategy. Don't criticise the current employer.
-
----
-
-## Project example
-
-The opener *is* the project example in compressed form. The two anchors:
-
-- **BASES_PLAYWRIGHT (Track 1, Jan 2025 – present):** Playwright, TypeScript, GitHub Copilot Chat, Playwright CLI workflows, Azure DevOps — UI E2E with API-assisted setup/cleanup, 40→12 min CI.
-- **CIP_LEGACY (Track 2, Nov 2022 – Dec 2024):** Selenium, Java, RestAssured, TestNG, Maven, SQL, Jenkins — 300+ scenarios, under 2% flaky.
-
-If they want to go deeper on either, that's the [project stories](../02_PROJECT_STORIES/02_Project_Stories.md) note.
 
 ---
 

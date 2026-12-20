@@ -45,7 +45,9 @@ Three note templates (see `NOTE_TEMPLATE.md`):
 - **B, delivery notes:** the answer is the note, plus "why each piece is there" and "if they interrupt"
 - **C, practical drills (folder 10):** a task, then solution; cover the answer, solve it aloud in the time limit, then compare. No spoken answer; the drill order at the end says what to redo first
 
-Keep Weak Areas to Watch in every A and B note. It is what you skim in the last hour.
+Keep Weak Areas to Watch in every A and B note.
+
+**Run the code while you read.** The notes are written, not run. Try each example in your own projects as you reach it. If something errors or differs, tell Claude and the note gets fixed. `TODO(verify)` marks what to check first. It is what you skim in the last hour.
 
 ## Per-Topic Method
 

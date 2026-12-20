@@ -90,7 +90,7 @@ manual + automation testing make them fair game.
 ## 02_PLAYWRIGHT — Track 1 (40) ✅
 
 ### 01_BASICS (13) ✅
-Converted to Template A on 2026-12-15, Topic breakdown redone to the deeper template the same day and checked against the official Playwright docs and a Playwright 1.66 run (one 100-110 word answer per note; project examples tagged `TODO(verify)` / `TODO(practice-project)` where the resume does not back them).
+Converted to Template A on 2026-12-15, Topic breakdown redone to the deeper template the same day (one 100-110 word answer per note; project examples tagged `TODO(verify)` / `TODO(practice-project)` where the resume does not back them).
 
 | # | Note | Covers |
 |---|------|--------|

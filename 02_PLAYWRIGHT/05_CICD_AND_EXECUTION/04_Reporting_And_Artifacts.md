@@ -1,245 +1,304 @@
-# CI/CD - Reporting & Artifacts
+# Reporting and Artifacts
 
-> **Reporting across the repo:** this note covers Playwright's built-in reporters and artifacts.
-> `03_SELENIUM_JAVA/06_FRAMEWORK_AND_BUILD/04_Reporting_ExtentReports.md` covers the Java side.
-> `05_PROCESS_AND_TOOLING/05_Allure_Reporting.md` covers Allure — which has adapters for
-> **both** stacks and adds history and trend tracking the built-in reporter doesn't have.
+> Related notes: `03_SELENIUM_JAVA/06_FRAMEWORK_AND_BUILD/04_Reporting_ExtentReports.md` (Java side) and `05_PROCESS_AND_TOOLING/05_Allure_Reporting.md` (Allure, which has adapters for both stacks and adds history and trends the built-in reporters do not have).
 
-## What This Covers
+## What it is
 
-How test results get communicated — to you, to developers, and to management. And how to make a CI failure debuggable rather than a mystery.
+Reporting is how test results reach people: the console while a run is live, an HTML report for debugging, XML or JSON for CI dashboards and tooling. **Artifacts** are the evidence a run leaves behind: traces, screenshots, videos and the report folder itself.
 
----
+It solves the "CI is red and nobody can tell why" problem. It sits at the end of the execution layer: config decides what is recorded, the pipeline decides what is kept and published.
 
-## Why It Matters (Interview Context)
+## Why it matters
 
-Reporting is where automation either delivers value or quietly stops mattering.
+The interviewer is checking whether you think about who consumes the output, and whether a CI failure is debuggable without re-running it on your laptop.
 
-A suite that produces a raw log dump nobody reads has the same practical effect as no suite. Interviewers are checking whether you think about **who consumes the output** — because that's an operational concern, and operational thinking is what distinguishes senior candidates.
+- **Weak answer:** "I use the HTML report."
+- **Strong SDET answer adds:** several reporters for different audiences, the trace-on-first-retry trade-off (cost versus detail), artifact upload that still runs when tests fail, `open: 'never'` in CI, blob reports for shards, retention to control storage, and notifications that do not cause alert fatigue.
 
----
+## Topic breakdown
 
-## Your 30-Second Interview Answer
+### How it works, in plain words
 
-> "I run multiple reporters at once because different audiences need different things — HTML for debugging, JUnit XML for the CI dashboard and trend tracking, and a console reporter for immediate feedback. The critical piece is artifacts: traces on first retry, video and screenshots on failure, uploaded so they survive the run. A CI failure without a trace is guesswork; with one it's a five-minute fix."
+Playwright Test runs your tests and sends every event (test started, step finished, test failed) to one or more **reporters**. Each reporter turns those events into its own output: the `list` reporter prints lines, `html` builds a folder you open in a browser, `junit` writes XML that CI tools understand. You can use several at once. Separately, the `use` options (`trace`, `screenshot`, `video`) tell Playwright which **artifacts** to record while tests run; they are written under `test-results/`. None of this survives the CI agent by itself: the pipeline must publish the folders, and it must do so even when the test step failed. [docs: test-reporters]
 
----
+### Main subtopics, terms and exact wording
 
-## Your 2-Minute Deep Answer
+#### Built-in reporters
 
-> "Reporters and artifacts serve different purposes and you want both.
->
-> **Reporters — multiple, because audiences differ:**
->
-> ```typescript
-> reporter: [
->   ['list'],                                              // console, live
->   ['html', { outputFolder: 'playwright-report', open: 'never' }],
->   ['junit', { outputFile: 'test-results/junit.xml' }],
->   ['json', { outputFile: 'test-results/results.json' }],
-> ],
-> ```
->
-> **`list`** — live console output. What you watch while it runs.
->
-> **`html`** — the debugging report. Filterable, clickable, and traces embedded per test. This is what you open when something failed.
->
-> **`junit`** — the machine-readable one. This is what Azure DevOps and Jenkins consume to populate their test dashboards. Without it, results exist only in log output and nobody tracks trends.
->
-> **`json`** — for custom tooling. If I'm calculating first-attempt pass rate or feeding a metrics dashboard, this is the source.
->
-> **`blob`** — used when sharding, so results from multiple machines can be merged into one report.
->
-> `open: 'never'` on HTML matters in CI — otherwise the reporter tries to serve and open a browser, and the pipeline hangs.
->
-> ---
->
-> **Artifacts — what makes failures debuggable:**
->
-> ```typescript
-> use: {
->   trace: 'on-first-retry',
->   video: 'retain-on-failure',
->   screenshot: 'only-on-failure',
-> },
-> ```
->
-> **Why these specific settings:**
->
-> `trace: 'on-first-retry'` is the important one. Traces are large and slow to produce, so capturing them on every test would bloat storage and slow the pipeline. Capturing on the first retry means you pay the cost only when something failed — you get the trace of a genuine failure at near-zero cost on the happy path.
->
-> This is the honest use of retries. Retries shouldn't be there to make flaky tests pass; they're there so you capture a trace when something fails. The trace is the payoff.
->
-> `retain-on-failure` for video keeps recordings only for failures and deletes the rest.
->
-> **What a trace contains:** every action, the DOM at each step, all network requests and responses, console messages, and timing. Replayed with:
->
-> ```bash
-> npx playwright show-trace trace.zip
-> ```
->
-> The single most valuable debugging technique available is diffing a passing trace against a failing one — where they diverge is the bug.
->
-> ---
->
-> **Uploading artifacts — the mistake everyone makes:**
->
-> ```yaml
-> # GitHub Actions
-> - uses: actions/upload-artifact@v4
->   if: always()                            # ← without this, skipped on failure
->   with:
->     name: playwright-artifacts
->     path: |
->       playwright-report/
->       test-results/
->     retention-days: 7
-> ```
->
-> ```yaml
-> # Azure DevOps
-> - task: PublishBuildArtifacts@1
->   condition: succeededOrFailed()          # ← same idea
-> ```
->
-> Omitting the always-condition means the upload step is skipped when tests fail — precisely when you need it. It's the most common mistake in Playwright CI setups and it's completely self-defeating.
->
-> `retention-days` matters at scale. Traces and videos are large; keeping them indefinitely across hundreds of runs gets expensive fast.
->
-> ---
->
-> **Making results reach people:**
->
-> A report nobody opens has no value. Practically:
->
-> - **PR comments** with pass/fail summary and a link to the report — meets developers where they already are
-> - **Slack or Teams notification** on main-branch failure, not on every run, or people mute the channel
-> - **The dashboard** for trends: first-attempt pass rate, execution time, flaky test list
->
-> The notification discipline matters. Alert on everything and people filter it out, and then the one alert that mattered gets missed too. I'd notify on main failures and nothing else.
->
-> ---
->
-> **What I'd report to different audiences:**
->
-> To **developers:** did your change break something, and here's the trace.
->
-> To **the team:** suite health — first-attempt pass rate, execution time trend, flaky list.
->
-> To **management:** escapes prevented, feedback speed, maintenance cost. Not test counts or coverage percentage, because neither maps to anything they can act on."
+| Reporter | Output | Audience / note |
+|---|---|---|
+| `list` | One line per test, live | Default locally |
+| `line` | Single updating line | Quiet console, still shows failures |
+| `dot` | One character per test | Default on CI |
+| `html` | Folder with `index.html` | Debugging a failure; traces are viewable in it |
+| `json` | JSON file | Custom metrics tooling |
+| `junit` | XML file | CI dashboards (Azure DevOps, Jenkins) |
+| `blob` | Zip in `blob-report/` | Sharded runs, merged later |
+| `github` | Annotations in the GitHub Actions log | Inline failure markers on GitHub |
+| `failures` | Only failing tests' details | Short console output |
+| `perfetto` | Trace-style timing output | Run timing analysis (TODO(verify): when to mention; rarely asked) |
 
----
+Third-party reporters such as Allure and Extent are separate tools, not built in. Allure adapters exist for Playwright (see the Allure note). The resume lists both Allure and Extent Reports under tools; do not describe what was built with them beyond that. [docs: test-reporters]
 
-## Reporter Reference
+#### HTML reporter options
 
-| Reporter | Output | Audience |
-|----------|--------|----------|
-| `list` | Console, live | You, during a run |
-| `html` | Interactive report | Debugging a failure |
-| `junit` | XML | CI dashboards, trends |
-| `json` | JSON | Custom metrics tooling |
-| `blob` | Mergeable blob | Sharded runs |
-| `github` | PR annotations | GitHub Actions inline |
+| Option | Values | Notes |
+|---|---|---|
+| `outputFolder` | path, default `playwright-report` | Folder the report is written to |
+| `open` | `'always'`, `'never'`, `'on-failure'` (default) | Set `'never'` in CI so nothing tries to serve and open a browser |
+| env var | `PLAYWRIGHT_HTML_OPEN` | Overrides the open behaviour without editing config |
 
----
+#### JUnit reporter options
 
-## Artifact Settings
+| Option | Effect |
+|---|---|
+| `outputFile` | Path of the XML file; without it the XML prints to stdout |
+| `onlyFailures` | Include only unexpected, flaky and interrupted tests |
+| `includeProjectInTestName` | Prefix each test name with its project |
+| `addFileAttribute` | Add a `file` attribute to each test case |
+| `stripANSIControlSequences` | Remove colour codes from the text |
 
-| Setting | Value | Why |
-|---------|-------|-----|
-| `trace` | `on-first-retry` | Full detail, minimal cost |
-| `video` | `retain-on-failure` | Visual context, deleted on pass |
-| `screenshot` | `only-on-failure` | Cheap, quick glance |
-| `retention-days` | 7–14 | Traces are large |
+Each has a `PLAYWRIGHT_JUNIT_*` environment variable. [docs: test-reporters]
 
----
+#### Artifact settings (the `use` block)
 
-## Your Real Project Example (NielsenIQ)
+| Setting | Values | Typical choice | Why |
+|---|---|---|---|
+| `trace` | `'off'`, `'on'`, `'retain-on-failure'`, `'on-first-retry'`, `'on-all-retries'`, `'retain-on-first-failure'` | `'on-first-retry'` | Full detail, paid only when something failed |
+| `screenshot` | `'off'`, `'on'`, `'only-on-failure'` | `'only-on-failure'` | Cheap quick glance |
+| `video` | `'off'`, `'on'`, `'retain-on-failure'`, `'on-first-retry'` | `'retain-on-failure'` | Visual context, deleted on pass |
 
-**How to frame it:**
+`'on-first-retry'` records only when retries are enabled and a test fails; with `retries: 0` it never records a trace. [docs: test-use-options] [docs: trace-viewer]
 
-> "We run multiple reporters because different consumers need different things — HTML for debugging, JUnit XML feeding Azure's Tests tab for trends, and console output during the run.
->
-> The setting I'd call out is `trace: 'on-first-retry'`. Traces are expensive to produce and large to store, so capturing them on every test would slow the pipeline and bloat storage. On first retry means you only pay when something actually failed. That's also the honest role of retries in my view — they're not there to make flaky tests pass, they're there so you capture a trace of a real failure.
->
-> The trace is what changed our debugging economics. A CI failure used to mean reading a stack trace and theorizing; now it's downloading the trace and replaying the exact run — every action, every network call, the DOM at each step. And diffing a passing trace against a failing one is the fastest way I know to find an intermittent failure.
->
-> The mistake I'd flag is forgetting `if: always()` on the artifact upload. Without it the step is skipped when tests fail, which is exactly when the artifacts matter. It's the most common Playwright CI setup error and it's completely self-defeating."
+#### What a trace contains
 
----
+Every action, a DOM snapshot before and after each step, network requests and responses, console messages, and timing. It is a zip, opened with the trace viewer (or from the HTML report). [docs: trace-viewer]
 
-## Common Interview Questions & Answers
+### When to use it, when not, trade-offs
 
-### Q1: "What reporters do you use?"
+**Use:** several reporters on CI (`list`/`dot` for the console, `html` for debugging, `junit` for the dashboard); `trace: 'on-first-retry'` with at least one retry on CI; always upload artifacts.
 
-**A:** "Several simultaneously, because audiences differ. HTML for debugging failures, JUnit XML so results populate the CI dashboard with trends, list for live console output, and JSON when I need to compute metrics like first-attempt pass rate. A single reporter always shortchanges one audience."
+**Do not:** use only the HTML reporter (no dashboard, no trends); set `trace: 'on'` for every test routinely (slow, large); leave HTML `open` at its default in CI; notify on every run.
 
-### Q2: "Why `trace: 'on-first-retry'` rather than always?"
+**Trade-offs:**
+- More reporters mean more files to publish, but each serves a different reader.
+- Trace on first retry costs a retry (extra run time) on a failing test, in exchange for low overhead on passing tests. A test that fails with `retries: 0` has no trace.
+- Videos and traces are large: retention days trade debugging history against storage cost.
+- Retries that hide flakiness are a risk; the report marks a test that passed on retry as flaky, so watch that list.
 
-**A:** "Cost. Traces are large and slow to generate, so capturing on every test bloats storage and slows the pipeline. On first retry means you only pay when something failed — full detail on genuine failures, near-zero overhead on the happy path. It's also the honest use of retries: they're for capturing traces, not for making unstable tests pass."
+### Worked examples and exact surface to remember
 
-### Q3: "How do you make CI failures debuggable?"
+**1. Multiple reporters in the config.**
 
-**A:** "Traces, uploaded as artifacts with an always-condition so they survive a failed run. Then a failure is a replay rather than a guessing exercise — you see every action, the network calls, the DOM state, the exact assertion that failed. Without artifacts you're reading a stack trace and theorizing, which is where hours disappear."
+```typescript
+// playwright.config.ts
+import { defineConfig } from '@playwright/test';
 
-### Q4: "How do you report results to management?"
+export default defineConfig({
+  retries: process.env.CI ? 2 : 0,
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+    ['junit', { outputFile: 'test-results/junit.xml' }],
+    ['json', { outputFile: 'test-results/results.json' }],
+  ],
+});
+```
 
-**A:** "In terms they can act on — escapes prevented, feedback speed, manual regression displaced, and the maintenance cost stated honestly. Not test counts or coverage percentage; neither means anything outside QA and both invite the wrong optimization. Including the cost is what makes the rest credible."
+**Does:** prints a live list, and writes an HTML report, a JUnit XML file and a JSON file after the run [docs: test-reporters]. **You see:** live test lines in the console, then `playwright-report/index.html`, `test-results/junit.xml` and `test-results/results.json` on disk; the HTML report is not auto-opened.
 
-### Q5: "How do you avoid alert fatigue?"
+**2. Artifact settings.**
 
-**A:** "Notify on main-branch failures only, not every run. If people get pinged for everything, they mute the channel, and then the alert that mattered gets missed too. PR comments are better for per-change feedback because they're already where the developer is working, rather than another channel to monitor."
+```typescript
+export default defineConfig({
+  use: {
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+  },
+});
+```
 
----
+**Does:** records a trace only when a failed test is retried, and keeps a screenshot and a video only for failures [docs: test-use-options]. **You see:** files under `test-results/<test-folder>/` only for failing tests (`trace.zip`, a screenshot, a video).
 
-## Weak Areas to Watch
+**3. Replay a trace.**
 
-❌ **Don't forget `if: always()` / `succeededOrFailed()`**
-→ Artifacts skipped exactly when needed.
+```bash
+npx playwright show-trace test-results/some-test-folder/trace.zip
+```
 
-❌ **Don't use only the HTML reporter**
-→ No JUnit means no dashboard, no trends.
+**Does:** opens the trace viewer on that file [docs: trace-viewer]. **You see:** a timeline of actions with DOM snapshots, network and console panels. Comparing a passing trace with a failing one shows where they diverge.
 
-❌ **Don't set `trace: 'on'`**
-→ Slow and storage-heavy for little benefit.
+**4. Upload artifacts even on failure (GitHub Actions).**
 
-❌ **Don't forget `open: 'never'` in CI**
-→ Reporter tries to open a browser; pipeline hangs.
+```yaml
+- uses: actions/upload-artifact@v4
+  if: ${{ !cancelled() }}
+  with:
+    name: playwright-report
+    path: playwright-report/
+    retention-days: 30
+```
 
-❌ **Don't notify on every run**
-→ Alert fatigue means the important one gets missed.
+**Does:** uploads the report folder whether the test step passed or failed [docs: ci-intro]. **You see:** a `playwright-report` artifact on the workflow run; without the `if`, a failed test step skips this step and nothing is uploaded.
 
-❌ **Don't report test counts to management**
-→ Means nothing outside QA.
+**5. Publish results in Azure DevOps (shape only).**
 
----
+```yaml
+- script: npx playwright test
+  displayName: Run Playwright tests
+- task: PublishTestResults@2
+  condition: succeededOrFailed()
+  inputs:
+    testResultsFormat: JUnit
+    testResultsFiles: test-results/junit.xml
+- task: PublishPipelineArtifact@1
+  condition: succeededOrFailed()
+  inputs:
+    targetPath: playwright-report
+    artifact: playwright-report
+```
 
-## Key Takeaway for Interview
+**Does:** feeds the JUnit file to the Tests tab and publishes the HTML report as a pipeline artifact, both even after a failed run. **You see:** the run's Tests tab with pass/fail counts, and a downloadable `playwright-report` artifact. TODO(verify): task names and inputs against the Azure DevOps docs; this is standard-practice shape, not copied from the resume project.
 
-Reporting is what turns test execution into something people act on.
+**6. Sharded runs: blob reports merged into one HTML report.**
 
-The setting that shows real understanding:
+```bash
+npx playwright test --shard=1/4 --reporter=blob
+npx playwright merge-reports --reporter html ./all-blob-reports
+```
 
-> **"`trace: 'on-first-retry'` — you get full detail on genuine failures at near-zero cost on the happy path. That's also the honest use of retries: capturing a trace, not making flaky tests pass."**
+**Does:** each shard writes a blob zip; `merge-reports` combines the collected blobs into one HTML report [docs: test-sharding]. **You see:** one report containing the tests of every shard.
 
-And the operational point:
+### Broken -> fixed
 
-> **"A report nobody opens has the same value as no report. Notify on main failures only — alert on everything and people mute the channel, and then the one that mattered gets missed too."**
+**Trap: the artifact upload step is skipped exactly when tests fail.**
 
----
+```yaml
+# broken
+- script: npx playwright test
+- uses: actions/upload-artifact@v4
+  with:
+    name: playwright-report
+    path: playwright-report/
+```
 
-## Checklist
+**Does:** uploads only if every earlier step succeeded. **You see:** a red run with no report to download, so you re-run locally and guess.
 
-✅ Multiple reporters configured for different audiences
-✅ `open: 'never'` on HTML in CI
-✅ JUnit XML published to the CI dashboard
-✅ `trace: 'on-first-retry'`
-✅ `video: 'retain-on-failure'`, `screenshot: 'only-on-failure'`
-✅ Artifacts uploaded with always-condition
-✅ `retention-days` set to control storage cost
-✅ Notifications on main failures only
-✅ Management reporting in escapes and feedback speed, not test counts
+**Fixed:** add `if: ${{ !cancelled() }}` (or `if: always()`) on GitHub Actions, or `condition: succeededOrFailed()` on Azure DevOps.
 
----
+**Second trap:** the HTML reporter left at `open: 'on-failure'` in CI can try to serve the report and block the job; set `open: 'never'`. **Third trap:** `trace: 'on-first-retry'` with `retries: 0` records nothing.
 
-**Remember:** A failure you can't debug is a failure you'll retry until it passes. 🎯
+### Commands to run
+
+```bash
+npx playwright test --reporter=html          # choose a reporter from the CLI
+npx playwright test --reporter=list,junit    # several reporters (junit needs an output path in config or env)
+npx playwright show-report                   # open the last HTML report
+npx playwright show-report ./playwright-report
+npx playwright show-trace path/to/trace.zip  # replay a trace
+npx playwright test --trace on               # force traces for this run
+npx playwright test --shard=2/4 --reporter=blob
+npx playwright merge-reports --reporter html ./all-blob-reports
+```
+
+**Does:** pick reporters, open reports and traces, force tracing, and handle sharded blob reports [docs: test-reporters] [docs: test-cli]. **You see:** a browser tab with the report or trace viewer, or report files on disk. TODO(verify): the exact way to pass a JUnit output path with `--reporter=list,junit` (the docs describe a `PLAYWRIGHT_JUNIT_OUTPUT_FILE` environment variable; the CLI combination is not confirmed here).
+
+### Manual angle
+
+A manual tester reports a defect with steps, screenshot, environment and expected versus actual. Artifacts are the automated equivalent: a trace, screenshot and video are the evidence attached to the failure.
+
+### Automation angle
+
+Automate: report generation, artifact upload, dashboard publishing, notification on main-branch failure. Keep human: reading the flaky list and deciding what to fix. Best level: CI pipeline plus config. Report to developers (your change broke this, here is the trace), to the team (first-attempt pass rate, run time trend, flaky list), and to management in terms they can act on (feedback speed, escapes, maintenance cost), not raw test counts. Notify on main-branch failures, not every run, or people mute the channel.
+
+### Checklist
+
+- Several reporters for different audiences.
+- `open: 'never'` for HTML in CI.
+- JUnit published to the CI dashboard.
+- `trace: 'on-first-retry'` and `retries` of at least 1 on CI.
+- `screenshot: 'only-on-failure'`, `video: 'retain-on-failure'`.
+- Artifacts uploaded with an always-run condition.
+- Retention set to control storage cost.
+- Blob reports and `merge-reports` for shards.
+- Notifications on main failures only.
+
+### Quick revision points
+
+- Reporters: list, line, dot, html, json, junit, blob, github.
+- Default HTML `open` is `'on-failure'`; use `'never'` on CI.
+- `'on-first-retry'` needs retries to be above zero.
+- Upload step needs `!cancelled()` / `always()` / `succeededOrFailed()`.
+- Blob reporter plus `merge-reports` for shards.
+- Retries are a trace-capturing tool; a flaky pass is still a flag.
+
+### Try it (10 minutes)
+
+1. On any demo site, write one test with a wrong assertion. Set `retries: 1`, `trace: 'on-first-retry'` and the `html` and `junit` reporters.
+2. Run `npx playwright test`, then `npx playwright show-report`.
+3. Open the trace from the report and step through it; find the failing action.
+4. Set `retries: 0`, run again, and check whether a trace exists.
+
+**You see:** (per the docs) a trace on the retry in step 2, and none in step 4; confirm this yourself and tell Claude if it does not hold.
+
+## Project example
+
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): a Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps. The resume also lists Allure and Extent Reports among tools.
+
+**How I would set this up (standard practice):** `list` plus `html` (open `never`) plus `junit` reporters, `trace: 'on-first-retry'` with retries on CI, failure-only screenshots and video, JUnit published to the pipeline's Tests tab, the report folder published as an artifact with an always-run condition, and blob reports merged if the suite is sharded.
+
+TODO(verify): the resume does not state which reporters, trace settings or dashboards BASES_PLAYWRIGHT uses. Removed from the old note: "at NielsenIQ we ..." claims about debugging economics, the "changed our debugging economics" story, and the cause attributed to the trace workflow.
+TODO(practice-project): replace the standard-practice example with the real practice project.
+
+## Answer (say this)
+
+> I run several reporters at once, because each audience needs something different: HTML to debug a failure, JUnit XML so the CI dashboard shows results over time, and a console reporter for live feedback. The artifact settings matter just as much: a trace on first retry, with screenshots and video kept only on failure, uploaded with an always-run condition so they survive a red build. Without that, a CI failure is guesswork. My Playwright framework's CI-ready execution runs on Azure DevOps, so artifacts must be published there too. For sharded runs I use blob reports and merge them into one.
+
+## Common interview Q&A
+
+### Q: What reporters do you use?
+
+Several at once. HTML for debugging, JUnit XML so the CI dashboard gets results and trends, a console reporter for live output, and JSON when I need to compute something like first-attempt pass rate.
+
+### Q: Why `trace: 'on-first-retry'` and not always on?
+
+Cost. Traces are slow to produce and large to store. On first retry, I pay only when a test failed. It needs retries enabled, otherwise nothing is recorded.
+
+### Q: How do you make a CI failure debuggable?
+
+Record a trace, screenshot and video on failure and upload them with an always-run condition. Then a failure is a replay of the run, not a guess.
+
+### Q: Why is `open: 'never'` needed on CI?
+
+The HTML reporter's default is `'on-failure'`, which can try to serve and open the report. On a headless agent that can hang the job.
+
+### Q: How do you handle reports from sharded runs?
+
+Use the `blob` reporter on each shard, collect the blob zips, and run `npx playwright merge-reports --reporter html`.
+
+### Q: How do you report to management?
+
+In terms they can act on: feedback speed, escapes prevented, maintenance cost. Not test counts, which mean little outside QA.
+
+### Q: How do you avoid alert fatigue?
+
+Notify on main-branch failures only. PR comments suit per-change feedback because developers are already looking there.
+
+### Q: Have you used Allure or Extent?
+
+They are on my resume as tools. Allure adds history and trends the built-in reporters lack. I would describe only what I can show hands-on. TODO(verify): which one was used where.
+
+## Weak areas to watch
+
+- Forgetting the always-run condition on the upload step.
+- Using only the HTML reporter (no dashboard or trend).
+- Setting `trace: 'on'` for everything.
+- Expecting traces from `on-first-retry` with `retries: 0`.
+- Leaving HTML `open` at the default in CI.
+- Treating a pass-on-retry as green and ignoring flaky tests.
+- Claiming the trace workflow made CI faster; the resume does not say that.
+
+## Key takeaway
+
+> **Several reporters for several readers, a trace on first retry, and artifacts uploaded even when the run is red: a failure you cannot replay is a failure you will retry until it passes.**

@@ -1,217 +1,260 @@
-# Playwright - Visual Testing: Screenshot Comparison
+# Visual Testing: Screenshot Comparison
 
-## What This Covers
+## What it is
 
-Screenshot-based regression testing — comparing rendered output against approved baselines to catch visual changes that functional assertions miss.
+Visual testing compares a screenshot taken now with an approved **baseline** image and fails when they differ. In Playwright Test it is `expect(page).toHaveScreenshot()` (or the same call on a locator). It catches layout and rendering changes that functional assertions cannot see: a button pushed off-screen, a broken style, a chart that renders wrongly.
 
-Also, and more importantly for an interview: **when visual testing is worth it and when it isn't.** It's the technique most likely to become a maintenance burden that outweighs its value.
+It sits in the regression layer, next to functional assertions, never instead of them. The real interview topic is **when it is worth it**: it is the technique most likely to become a maintenance burden.
 
----
+## Why it matters
 
-## Why It Matters (Interview Context)
+Visual testing is a judgement question. Interviewers want to hear that you know how it fails, not only the API.
 
-Visual testing is a good judgement question. The naive position is "screenshot everything, catch all visual bugs." Anyone who's tried that has a suite that fails on every font rendering difference and gets baselines rubber-stamped without review — at which point it catches nothing.
+- **Weak answer:** "Screenshot every page and catch all visual bugs."
+- **Strong SDET answer adds:** baselines depend on browser and operating system so they must be generated in the CI environment, dynamic content must be masked, tolerance starts strict, baseline updates are reviewed like code, and visual checks cover components and critical layouts rather than everything.
 
-Interviewers want to hear that you know the failure mode.
+## Topic breakdown
 
----
+### How it works, in plain words
 
-## Your 30-Second Interview Answer
+The first time `toHaveScreenshot` runs with no baseline, Playwright has nothing to compare with: it reports that the snapshot does not exist, writes the actual screenshot as the new baseline (it takes repeated screenshots until two consecutive ones match, and saves the last), and you commit that file. [docs: test-snapshots] On later runs it again waits for two matching screenshots, then compares the last one with the baseline pixel by pixel using a colour threshold. If they differ beyond the allowed tolerance, the test fails and the report shows the expected, actual and diff images. Baseline file names include the browser and the platform, because rendering (fonts, anti-aliasing) differs between them, so each combination needs its own baseline.
 
-> "Playwright has built-in screenshot comparison with `toHaveScreenshot`, and it's genuinely useful for catching layout regressions that functional tests can't see. The constraint is that baselines are environment-specific — font rendering differs across operating systems, so baselines captured locally won't match a Linux CI runner. You have to generate them in the same container CI uses. And I'd apply it narrowly, because a visual suite that fails constantly gets its baselines approved without anyone looking, and then it's pure cost."
+### Main subtopics, terms and exact wording
 
----
+#### Where baselines live and how they are named
 
-## Your 2-Minute Deep Answer
+| Item | Detail |
+|---|---|
+| Folder | `<testfile>-snapshots`, for example `example.spec.ts-snapshots` |
+| File name | `landing-chromium-linux.png`: your name (or an auto name), the project/browser, the platform |
+| Format | PNG by default; a `.webp` name stores lossless WebP |
+| Path template | `snapshotPathTemplate` in config changes name and location |
+| Commit them? | Yes, and review them like code |
 
-> "The mechanics are simple; the judgement is the interesting part.
->
-> **Basic usage:**
->
-> ```typescript
-> await expect(page).toHaveScreenshot('dashboard.png');
-> await expect(page.getByTestId('chart')).toHaveScreenshot('chart.png');
-> ```
->
-> First run creates the baseline. Subsequent runs compare and fail on difference, producing expected/actual/diff images in the report.
->
-> Update deliberately:
-> ```bash
-> npx playwright test --update-snapshots
-> ```
->
-> ---
->
-> **The environment problem — the thing that kills most attempts:**
->
-> Font rendering, anti-aliasing, and scrollbar widths differ across operating systems. A baseline captured on Windows will never match a Linux CI runner — the text is rendered by a different engine.
->
-> So baselines must be generated in the **same environment** as CI. In practice that means the official Playwright Docker image:
->
-> ```bash
-> docker run --rm -v $(pwd):/app -w /app \
->   mcr.microsoft.com/playwright:v1.49.0-noble \
->   npx playwright test --update-snapshots
-> ```
->
-> This is the single most common reason visual testing gets abandoned. People try it, get failures they can't explain, and conclude it doesn't work. It works — the baselines were just captured on the wrong machine.
->
-> ---
->
-> **Handling dynamic content:**
->
-> Real pages contain things that change every run — timestamps, user names, generated IDs, animations. Without handling them, every screenshot fails.
->
-> ```typescript
-> await expect(page).toHaveScreenshot('dashboard.png', {
->   mask: [page.getByTestId('timestamp'), page.getByTestId('user-avatar')],
->   animations: 'disabled',
->   maxDiffPixelRatio: 0.01,
-> });
-> ```
->
-> **`mask`** paints over regions before comparing — the right tool for dynamic content.
->
-> **`animations: 'disabled'`** freezes CSS animations. Without it you're comparing against whatever frame happened to be rendering.
->
-> **`maxDiffPixelRatio`** allows a small tolerance. Some is necessary for anti-aliasing; too much and you stop catching real changes. I'd start strict and loosen only where a specific case demands it — the opposite order trains you to accept noise.
->
-> ---
->
-> **Where visual testing actually earns its place:**
->
-> ✅ **Design system components in isolation** — a button, a card, a form control. Small, stable, and a regression here affects everything downstream. This is the highest-value application by a wide margin.
->
-> ✅ **Critical layouts** — checkout, dashboard. Where a broken layout costs money.
->
-> ✅ **Charts and canvas rendering** — genuinely can't be asserted functionally. There's no DOM to check.
->
-> ❌ **Full pages with dynamic content** — high maintenance, constant false positives.
->
-> ❌ **Pages under active redesign** — you'd be regenerating baselines weekly.
->
-> ❌ **Everything, indiscriminately** — the failure mode described below.
->
-> ---
->
-> **The failure mode worth naming:**
->
-> A visual suite that fails frequently gets its baselines updated reflexively. Someone sees twelve visual failures, assumes they're noise, runs `--update-snapshots`, and commits. If one of those twelve was a real regression, it's now the approved baseline.
->
-> At that point the suite is worse than nothing — it costs maintenance time and provides false assurance.
->
-> So the discipline is: **baseline updates get reviewed like code.** The diff images go in the PR, and someone confirms each change was intended. If that review isn't happening, the visual suite should be smaller.
->
-> That's the real answer to 'how much visual testing should we have' — as much as you can meaningfully review."
+#### `toHaveScreenshot` options
 
----
+| Option | Default | Purpose |
+|---|---|---|
+| `mask: [locator, ...]` | none | Paint over dynamic regions (pink by default) before comparing |
+| `maskColor` | `#FF00FF` | Colour of the mask box |
+| `animations` | `"disabled"` | CSS animations and transitions are stopped; `"allow"` lets them run |
+| `caret` | `"hide"` | Hides the text cursor |
+| `fullPage` | `false` | Capture the whole scrollable page |
+| `clip` | none | Capture only a rectangle |
+| `threshold` | `0.2` | Per-pixel colour difference allowed, 0 (strict) to 1 (lax) |
+| `maxDiffPixels` | from config | Number of pixels allowed to differ |
+| `maxDiffPixelRatio` | from config | Ratio (0 to 1) of pixels allowed to differ |
+| `stylePath` | none | Stylesheet applied during capture (for example hide an iframe) |
+| `scale` | `"css"` | CSS pixels or device pixels |
+| `timeout` | from config | How long the assertion retries |
 
-## Configuration Reference
+Defaults for `maxDiffPixels` and `maxDiffPixelRatio` come from `expect.toHaveScreenshot` in the config; the docs list no built-in value. [docs: api/class-pageassertions, test-snapshots]
 
-| Option | Purpose |
-|--------|---------|
-| `mask: [locator]` | Hide dynamic regions |
-| `animations: 'disabled'` | Freeze CSS animations |
-| `maxDiffPixelRatio` | Tolerance for anti-aliasing |
-| `maxDiffPixels` | Absolute pixel tolerance |
-| `fullPage: true` | Beyond the viewport |
-| `clip` | Specific region only |
-| `--update-snapshots` | Regenerate baselines |
+#### Related surface
 
----
+| Item | Detail |
+|---|---|
+| `expect(locator).toHaveScreenshot()` | Screenshot of one element |
+| `expect(value).toMatchSnapshot(name)` | Compare text or binary data, not only images |
+| `-u` / `--update-snapshots [mode]` | Modes `all`, `changed`, `missing`, `none`; with the flag and no value the default is `changed`; without the flag it is `default` |
+| Config | `expect: { toHaveScreenshot: { maxDiffPixels: 100 } }` sets a project-wide tolerance |
 
-## Where It's Worth It
+### When to use it, when not, trade-offs
 
-| Target | Worth it? | Why |
-|--------|:---:|-----|
-| Design system components | ✅ High | Small, stable, wide blast radius |
-| Critical layouts | ✅ Yes | Failure costs money |
-| Charts / canvas | ✅ Yes | No functional alternative |
-| Full dynamic pages | ❌ No | Constant false positives |
-| Pages being redesigned | ❌ No | Weekly baseline churn |
+**Worth it:**
+- Design-system components in isolation (small, stable, a regression affects everything downstream).
+- Critical layouts where a broken layout costs money (checkout, dashboard).
+- Charts and canvas, where there is no DOM to assert on.
 
----
+**Not worth it:**
+- Full pages full of dynamic content (constant false positives).
+- Pages under active redesign (baseline churn every week).
+- "Everything, indiscriminately."
 
-## Your Real Project Example (NielsenIQ)
+**Trade-offs:**
+- Baselines are environment-specific, so they must come from the same OS and browser build as CI.
+- Loose tolerance silences failures but also hides real changes.
+- Every baseline is a file someone has to review when it changes.
+- A screenshot tells you pixels changed, not whether behaviour is correct.
 
-**How to frame it:**
+### Worked examples and exact surface to remember
 
-> "My position on visual testing is that it should be narrow and deliberate. The highest-value application is design system components in isolation — a button, a form control, a card. They're small, they're stable, and a regression in one affects every page that uses it. Full-page screenshots of dynamic content are the opposite: high maintenance, constant false positives.
->
-> The practical blocker people hit is environment. Font rendering differs across operating systems, so a baseline captured on a developer's Windows machine will never match a Linux CI runner. Baselines have to be generated in the same container image CI runs. That's the reason most visual testing attempts get abandoned — people assume the tool is unreliable when the baselines were just captured on the wrong machine.
->
-> The failure mode I'd guard against is baseline rot. If the visual suite fails often, people start running `--update-snapshots` reflexively, and eventually a real regression gets approved as the new baseline. Then the suite costs maintenance and provides false assurance, which is worse than not having it. So baseline updates get reviewed like code, with the diff images in the PR — and the practical limit on how much visual coverage you have is how much someone can actually review."
+**1. Basic page and element comparison.**
 
----
+```typescript
+import { test, expect } from '@playwright/test';
 
-## Common Interview Questions & Answers
+test('dashboard looks right', async ({ page }) => {
+  await page.goto('/dashboard');
+  await expect(page).toHaveScreenshot('dashboard.png');
+  await expect(page.getByTestId('chart')).toHaveScreenshot('chart.png');
+});
+```
 
-### Q1: "How does visual testing work in Playwright?"
+**Does:** compares the page and the chart element with stored baselines [docs: test-snapshots]. **You see:** on the first run with no baseline, a failure saying the snapshot does not exist and the actual image written as the new baseline; after that, a pass, or a failure with expected, actual and diff images.
 
-**A:** "`toHaveScreenshot` captures and compares against a stored baseline, producing expected/actual/diff images on failure. The important part is that baselines are environment-specific — font rendering differs across operating systems, so they must be generated in the same container CI uses. Otherwise you get failures that look like tool problems and are actually environment mismatch."
+**2. Dynamic content and tolerance.**
 
-### Q2: "How do you handle dynamic content in screenshots?"
+```typescript
+await expect(page).toHaveScreenshot('dashboard.png', {
+  mask: [page.getByTestId('timestamp'), page.getByTestId('user-avatar')],
+  maxDiffPixelRatio: 0.01,
+});
+```
 
-**A:** "`mask` to paint over regions that change — timestamps, user names, generated IDs — and `animations: 'disabled'` so you're not comparing against a random animation frame. A small `maxDiffPixelRatio` for anti-aliasing. I'd start strict and loosen only for specific cases, because starting loose trains you to accept noise."
+**Does:** paints over the timestamp and avatar before comparing and allows up to 1 percent of pixels to differ [docs: api/class-pageassertions]. **You see:** pink boxes where the masked regions are in the images, and a pass unless more than the allowed pixels differ. Animations are already disabled by default for this assertion.
 
-### Q3: "Should you screenshot every page?"
+**3. Config-level tolerance.**
 
-**A:** "No — that's how visual suites become net negative. Full pages with dynamic content produce constant false positives, and a suite that fails frequently gets its baselines rubber-stamped. The highest-value target is design system components in isolation: small, stable, and a regression there affects everything downstream."
+```typescript
+// playwright.config.ts
+export default defineConfig({
+  expect: {
+    toHaveScreenshot: { maxDiffPixels: 100 },
+  },
+});
+```
 
-### Q4: "What's the risk with visual testing?"
+**Does:** sets the default pixel tolerance for every `toHaveScreenshot` in the project [docs: test-snapshots]. **You see:** tests tolerate up to 100 differing pixels unless a call overrides it. Start stricter and loosen per case.
 
-**A:** "Baseline rot. If the suite fails often, people update snapshots reflexively without examining the diffs, and eventually a real regression becomes the approved baseline. At that point you're paying maintenance for false confidence. The mitigation is reviewing baseline updates like code, with diff images in the PR — and sizing the visual suite to what can actually be reviewed."
+**4. Move the mouse off hover effects.**
 
-### Q5: "Can visual testing replace functional assertions?"
+```typescript
+await page.mouse.move(-1, -1);
+await expect(page.getByRole('button', { name: 'Save' })).toHaveScreenshot('save-button.png');
+```
 
-**A:** "No — different failure modes. A screenshot tells you the pixels changed, not whether the behaviour is correct. A form can look perfect and submit to the wrong endpoint. Visual testing catches layout and rendering regressions that functional assertions are blind to; it doesn't verify anything about behaviour."
+**Does:** removes a hover state before the screenshot, because screenshots capture hover [docs: test-snapshots]. **You see:** a stable image of the button in its normal state.
 
----
+**5. Generate baselines in the CI image.**
 
-## Weak Areas to Watch
+```bash
+docker run --rm --init --ipc=host -v "$(pwd)":/work -w /work \
+  mcr.microsoft.com/playwright:v1.xx.0-noble \
+  npx playwright test --update-snapshots
+```
 
-❌ **Don't generate baselines locally for CI**
-→ Font rendering differs. Use the CI container image.
+**Does:** runs the tests inside the official Playwright image and writes Linux baselines [docs: docker]. **You see:** new or updated `-linux.png` baseline files in your snapshots folders. Replace `v1.xx.0` with the exact version in your `package.json`; the docs say a mismatch means Playwright cannot find its browsers. `--ipc=host` is recommended for Chromium so it does not run out of memory.
 
-❌ **Don't screenshot full dynamic pages**
-→ Constant false positives, and the suite loses credibility.
+### Broken -> fixed
 
-❌ **Don't update baselines without reviewing diffs**
-→ That's how real regressions get approved.
+**Trap: baselines made on a laptop, tests run on CI.**
 
-❌ **Don't set a loose tolerance to silence failures**
-→ You stop catching real changes.
+```bash
+# on a Windows laptop
+npx playwright test --update-snapshots
+git add . && git commit -m "baselines"
+```
 
-❌ **Don't treat it as a functional substitute**
-→ Pixels aren't behaviour.
+**Does:** writes `...-chromium-win32.png` files. **You see:** on a Linux CI runner no matching baseline exists for `-linux`, so the first run fails with "snapshot doesn't exist", and where a baseline does exist from another machine, fonts and anti-aliasing differ and the diff fails. People conclude "visual testing does not work".
 
----
+**Fixed:** generate and update the baselines in the same environment CI uses (the pinned Playwright Docker image, or a CI job that does the update), and commit those. The docs advise running in the environment where the baselines were generated. [docs: test-snapshots]
 
-## Key Takeaway for Interview
+**Second trap: reflexive `-u`.** After twelve failures someone runs `--update-snapshots` without opening the diffs, and a real regression becomes the approved baseline. Review baseline changes in the pull request, with the images.
 
-Visual testing is a judgement question more than a technical one.
+### Commands to run
 
-The practical blocker most people don't know:
+```bash
+npx playwright test                              # compare against baselines
+npx playwright test --update-snapshots           # write new baselines (default mode: changed)
+npx playwright test --update-snapshots=missing   # write only baselines that do not exist
+npx playwright test --project=chromium           # one browser, one set of baselines
+npx playwright show-report                       # view expected, actual and diff images
+npx playwright test --ui                         # inspect failures interactively
+```
 
-> **"Baselines are environment-specific. Font rendering differs across operating systems, so a baseline captured locally will never match a Linux CI runner — they have to be generated in the same container. That's why most visual testing attempts get abandoned."**
+**Does:** compare, create or refresh baselines and inspect the results [docs: test-cli]. **You see:** new or changed `.png` files in the snapshots folders after an update, and the three-image diff view in the report after a failure.
 
-And the discipline that keeps it valuable:
+### Manual angle
 
-> **"A visual suite that fails often gets its baselines rubber-stamped, and eventually a real regression becomes the approved baseline. The practical limit on visual coverage is how much someone can actually review."**
+Manual "eyeball" checks for layout, spacing and rendering across browsers are the human version. Visual tests automate the repeated part of that, but a person still has to judge whether a diff is a bug or an intended change.
 
----
+### Automation angle
 
-## Checklist
+Automate stable components and a few critical layouts; keep functional assertions for behaviour. Best level: component or a single page state in CI, in the same container every time. Keep the visual suite only as big as someone can realistically review.
 
-✅ Baselines generated in the CI container image
-✅ Applied to components and critical layouts, not everything
-✅ Dynamic regions masked
-✅ `animations: 'disabled'` set
-✅ Tolerance starts strict, loosened only per-case
-✅ Baseline updates reviewed with diff images in the PR
-✅ Suite sized to what can be meaningfully reviewed
-✅ Used alongside functional assertions, not instead
+### Checklist
 
----
+- Baselines generated in the CI image, with the Playwright version pinned.
+- Applied to components and critical layouts, not everything.
+- Dynamic regions masked.
+- Tolerance strict by default, loosened per case.
+- Baseline changes reviewed with images in the pull request.
+- Functional assertions still in place.
+- Baselines committed; platform in the file name understood.
 
-**Remember:** A baseline nobody reviews is a screenshot of whatever shipped last. 🎯
+### Quick revision points
+
+- `toHaveScreenshot` first run: no baseline, test fails, actual is written.
+- File names carry the project and the platform.
+- Animations are disabled by default; `mask`, `threshold` (0.2), `maxDiffPixels`, `maxDiffPixelRatio` tune it.
+- `-u` alone means `changed` mode.
+- Same environment for baselines and CI.
+- Pixels are not behaviour.
+
+### Try it (10 minutes)
+
+1. Write a test that calls `expect(page.getByRole('heading').first()).toHaveScreenshot('heading.png')` on any demo page and run it twice.
+2. Note the first-run failure and the new file in `<testfile>-snapshots`, then the pass on the second run.
+3. Edit the page's text (or use a site with a changing region), run again, and open `npx playwright show-report` to read the expected, actual and diff images.
+4. Add a `mask` over the changing element and run again.
+
+**You see:** a first-run "snapshot doesn't exist" failure, a passing second run, a diff image after the change, and a pass again once the region is masked.
+
+## Project example
+
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): a Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps.
+
+**How I would set this up (standard practice):** visual checks only for a few stable components and one or two critical layouts, dynamic regions masked, baselines generated in the pinned Playwright Docker image that CI uses, and baseline changes reviewed in the pull request with the diff images.
+
+TODO(verify): the resume does not state that BASES_PLAYWRIGHT uses visual testing at all. The old note's "Your Real Project Example (NielsenIQ)" was an opinion script presented as project work; it was removed.
+TODO(practice-project): replace the standard-practice example with the real practice project.
+TODO(verify): the `--update-snapshots=missing` form in Commands to run; the CLI page documents `--update-snapshots [mode]`, so confirm the exact syntax with `npx playwright test --help`.
+TODO(verify): confirm in the current docs that `animations` is `"disabled"` by default for `toHaveScreenshot` on your installed version (the API page says so; the old note said you must set it).
+
+## Answer (say this)
+
+> Playwright compares screenshots with `toHaveScreenshot` against a stored baseline and fails with expected, actual and diff images. The catch is that baselines depend on browser and operating system, so I generate them in the same container image CI uses, not on a laptop. I use it narrowly, on stable components and critical layouts, mask dynamic regions, and keep tolerance tight. Baseline updates go through review like code, because a suite that fails often gets updated without looking, and then a real regression becomes the baseline. It never replaces functional assertions, because pixels are not behaviour. My Playwright framework has CI-ready execution on Azure DevOps.
+
+## Common interview Q&A
+
+### Q: How does visual testing work in Playwright?
+
+`toHaveScreenshot` compares a capture with a stored baseline and shows expected, actual and diff images on failure. The first run with no baseline fails and writes the actual image as the baseline.
+
+### Q: Why do screenshot tests pass locally and fail on CI?
+
+Baselines depend on browser and platform; fonts and anti-aliasing differ, and the file name carries the platform. Generate them in the same environment as CI.
+
+### Q: How do you handle dynamic content?
+
+`mask` the regions that change (timestamps, names, ids), and keep a small tolerance with `maxDiffPixels` or `maxDiffPixelRatio`. Animations are disabled by default for this assertion.
+
+### Q: Should you screenshot every page?
+
+No. Full dynamic pages cause false positives and the suite loses credibility. Components, critical layouts and charts are the good targets.
+
+### Q: What is the main risk?
+
+Baseline rot: people update snapshots without reading the diffs and a real regression becomes the baseline. Review updates like code.
+
+### Q: How do you update baselines?
+
+`npx playwright test --update-snapshots` (with no value this is the `changed` mode), ideally inside the CI image, then review the changed images in the pull request.
+
+### Q: Can it replace functional assertions?
+
+No. A page can look right and post to the wrong endpoint. Visual tests cover layout and rendering, not behaviour.
+
+## Weak areas to watch
+
+- Generating baselines on a laptop for a CI that runs on a different OS.
+- Screenshotting full dynamic pages.
+- Updating snapshots without reviewing diffs.
+- Loosening tolerance to silence failures.
+- Treating it as a substitute for functional checks.
+- Saying "you must set `animations: 'disabled'`" (it is the default here), or claiming visual testing in your project without a resume line behind it.
+
+## Key takeaway
+
+> **Visual testing is narrow and deliberate: baselines from the CI environment, dynamic regions masked, tolerance strict, and every baseline change reviewed like code.**

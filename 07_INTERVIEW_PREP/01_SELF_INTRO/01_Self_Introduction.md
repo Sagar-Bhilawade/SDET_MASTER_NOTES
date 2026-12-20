@@ -18,7 +18,7 @@ The rule: **professional only, present-first, ending on why this role.** Nothing
 
 The opener *is* the project example in compressed form. The two anchors:
 
-- **BASES_PLAYWRIGHT (Track 1, Jan 2025 – present):** Playwright, TypeScript, GitHub Copilot Chat, Playwright CLI workflows, Azure DevOps — UI E2E with API-assisted setup/cleanup, 40→12 min CI.
+- **BASES_PLAYWRIGHT (Track 1, Jan 2025 – present):** Playwright, TypeScript, GitHub Copilot Chat, Playwright CLI workflows, Azure DevOps — UI E2E with API-assisted setup/cleanup.
 - **CIP_LEGACY (Track 2, Nov 2022 – Dec 2024):** Selenium, Java, RestAssured, TestNG, Maven, SQL, Jenkins — 300+ scenarios, under 2% flaky.
 
 If they want to go deeper on either, that's the [project stories](../02_PROJECT_STORIES/02_Project_Stories.md) note.
@@ -41,7 +41,6 @@ About 102 words, about 45 seconds. Memorize the shape, not the words.
 |-------|------------------------|
 | "4+ years", "two stacks" | Seniority band, plus the two-track story, up front |
 | Playwright **first** | Leads with the in-demand skill; mirrors most JDs |
-| 40 → 12 minutes | One concrete, verifiable metric, and it belongs to Playwright (BASES_PLAYWRIGHT) |
 | Selenium **second, briefly** | Depth and range without diluting the Playwright lead |
 | 300+ scenarios, under 2% flaky | The CIP_LEGACY proof. Second metric, belongs to Selenium |
 | "ISTQB and Azure" | Formal credibility, one clause, then move on |
@@ -51,7 +50,7 @@ About 102 words, about 45 seconds. Memorize the shape, not the words.
 
 ## If they interrupt or probe
 
-- **"Tell me more about the 40 to 12."** → project stories note. Don't invent the mechanism; use only what is in your project story.
+- **"Tell me more about the CI numbers."** → project stories note. Don't invent the mechanism; use only what is in your project story.
 - **"Which stack do you prefer?"** → *"Playwright for new work. Selenium taught me the fundamentals, and knowing both is why I choose tools by trade-off, not habit."*
 - **"What does AI-assisted QA mean for you?"** → GitHub Copilot Chat and Playwright CLI workflows for drafting and maintaining scripts, about a 30% efficiency gain. Practical, not agent architecture.
 - **"Why leave?"** → ownership of automation strategy. Don't criticise the current employer.
@@ -81,8 +80,8 @@ Concrete: *"Own and extend the Playwright framework, write and review UI and API
 - **Don't undersell the ownership.** "I write automation tests" is a 13 LPA sentence. "I own framework design" is the 20 LPA version — and it's true.
 - **Don't run past 60 seconds.** If you're still talking with no question, you've lost them. End on "why this role" and stop.
 - **Keep it strictly professional and SDET-focused.** Do not add unrelated personal or financial context.
-- **Match the metric to the track.** 40→12 is Playwright. Under 2% flaky and 300+ scenarios are Selenium/CIP. Don't cross them — the resume is open in front of them.
-- **Don't explain *how* you got 40→12 beyond what's true.** The project stories note says sharding plus web-first assertions, tagged TODO(verify). Confirm that before you say it.
+- **Match the metric to the track.** Under 2% flaky and 300+ scenarios are Selenium/CIP. Don't cross them — the resume is open in front of them.
+- **Keep metrics for the project story.** The intro stays short; numbers belong in the project stories note.
 
 ---
 

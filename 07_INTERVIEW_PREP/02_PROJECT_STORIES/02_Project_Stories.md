@@ -50,7 +50,7 @@ This note *is* the project example. The two projects, straight from the resume:
 **The design decisions that matter:**
 - **Fixtures over raw hooks** for setup, because they compose and evaluate lazily — a test only pays for the fixtures it actually uses. Cost: a steeper learning curve for someone new to Playwright.
 - **Storage-state auth** so tests don't log in through the UI every run. Cost: it creates a coverage gap — the login flow itself is no longer exercised by most tests, so I keep one dedicated UI login test to cover it.
-- **Sharding across workers** in CI, which is most of the 40→12 win, plus removing wasted `waitForTimeout` calls in favour of web-first assertions.
+- **Parallel execution and web-first assertions** in CI instead of wasted `waitForTimeout` calls. TODO(verify): confirm what you actually did before you say it.
 
 **AI angle, honestly framed:** I use GitHub Copilot Chat and Playwright CLI workflows to draft and maintain tests — roughly a 30% efficiency gain on boilerplate and maintenance support. Not self-healing selectors, not Playwright MCP as a resume skill, not an agent architecture.
 
@@ -86,7 +86,7 @@ This note *is* the project example. The two projects, straight from the resume:
 ## Common interview Q&A
 
 **Q: "Which project are you most proud of?"**
-Playwright — framework ownership and the 40→12 result. But mention the flakiness work on legacy as the harder engineering problem. Pride in the modern, respect for the hard.
+Playwright — framework ownership and the CI result. But mention the flakiness work on legacy as the harder engineering problem. Pride in the modern, respect for the hard.
 
 **Q: "What would you do differently?"**
 Have a real answer. *"On the legacy side I abstracted too early — built page objects before I knew the right shape. I'd wait until the third repetition now."* (Ties to your failure story.)
@@ -105,8 +105,8 @@ Be precise about "I" vs "we". You *contributed to* the legacy framework; you *ow
 - **Don't claim sole ownership of the legacy framework.** You contributed and owned specific areas (parallel stability, flakiness). "We" for the framework, "I" for your slice.
 - **Every decision needs a cost.** "I used fixtures" is junior. "I used fixtures over hooks, and the cost is a steeper learning curve" is senior.
 - **Keep AI honest.** Test drafting, locator refinement, maintenance support, 30% gain. Never self-healing selectors, Playwright MCP as a resume skill, or agent architectures — you didn't run those in production.
-- **Metrics stay pinned to their track.** 40→12 is Playwright. Under 2% flaky and 300+ scenarios are legacy. 90% coverage is NielsenIQ overall.
-- **TODO(verify):** the line "sharding across workers is most of the 40→12 win, plus removing `waitForTimeout`" is not in the verified metrics table. Confirm it is exactly what you did before you say it aloud. If it isn't, cut it and say only "better parallel execution" or whatever is true.
+- **Metrics stay pinned to their track.** Under 2% flaky and 300+ scenarios are legacy. 90% coverage is NielsenIQ overall.
+- **TODO(verify):** the cause of the CI gain (parallel execution, web-first assertions) is not in the verified metrics table. Confirm it is exactly what you did before you say it aloud. If it isn't, say only the number.
 
 ---
 

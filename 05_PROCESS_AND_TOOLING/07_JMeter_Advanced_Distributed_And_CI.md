@@ -98,7 +98,7 @@ that work, which I can describe as plans: parameterise users/duration by propert
 with an error-rate/P95 gate, and use distributed agents for larger peaks.
 
 Honest bridge for CI: "My runs were manual. I run my Playwright suites through Azure DevOps and GitHub
-Actions with artifacts and gates (feedback loop 40 to 12 minutes), so I'd apply the same pipeline pattern
+Actions with artifacts and gates, so I'd apply the same pipeline pattern
 to a non-GUI JMeter step."
 
 ## 6. Common interview Q&A

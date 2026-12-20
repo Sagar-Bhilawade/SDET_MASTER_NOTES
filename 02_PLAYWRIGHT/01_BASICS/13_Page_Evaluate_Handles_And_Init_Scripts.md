@@ -1,6 +1,6 @@
 # Page Evaluate, Handles, And Init Scripts
 
-## 1. What It Is
+## What it is
 
 Playwright test code runs in Node.js, but the application runs inside the browser. `page.evaluate()` is the bridge that lets us run JavaScript inside the browser page and bring a serializable result back to the test.
 
@@ -8,7 +8,7 @@ Handles are references to browser-side objects. Init scripts are scripts injecte
 
 The key idea: **test code context and browser page context are separate worlds**. Strong Playwright engineers know when to cross that boundary, and when crossing it will make a test less realistic.
 
-## 2. Why It Matters In Interviews
+## Why it matters
 
 Interviewers ask this topic to check whether you only know simple locator syntax or whether you understand how Playwright actually controls a page.
 
@@ -22,7 +22,15 @@ They may ask:
 
 A weak answer says: "evaluate executes JavaScript." A strong answer says: "evaluate runs inside the browser context, so I use it only for browser-only state, diagnostics, or controlled setup. For real user behavior, I still prefer locators, actions, and web-first assertions."
 
-## 3. Complete Topic Breakdown
+- **Strong SDET answer adds:** the Node vs browser boundary, the "prefer user-level APIs" rule, and where evaluate is a legitimate tool (storage, globals, diagnostics, init-script setup).
+
+## Topic breakdown
+
+### How it works, in plain words
+
+Two programs run during a test: your test code in Node.js, and the web page's own JavaScript inside the browser. They cannot see each other's variables. `page.evaluate(fn)` sends a function across to the browser, runs it there, and sends the result back, so the result must be serialisable. It takes one optional argument, which is how you pass test values in. When the result is a live browser object, `evaluateHandle` returns a handle, a reference to it that you must `dispose()` when done. An init script (`addInitScript`) is registered ahead of time and runs in every new page before the page's own scripts, which is how you set browser state before the app starts.
+
+### Main subtopics, terms and exact wording
 
 | Area                        | What It Does                                                         | Interview Point                                               |
 | --------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -42,44 +50,23 @@ Important boundary:
 - Values must be passed into `evaluate()` explicitly.
 - Only serializable values come back directly.
 
-## 4. Manual Testing Angle
+### When to use it, when not, trade-offs
 
-Manual testers validate behavior as a user sees it. `page.evaluate()` is not a user action; it is a technical shortcut into the browser.
+**Use:** reading browser-only state (storage, globals, performance entries), diagnostics, and init scripts for controlled setup (a feature flag, a fixed `Math.random`).
 
-So for interview framing, do not present evaluate as proof that a feature works. Use it as supporting help:
+**Do not:** click, fill or assert through `evaluate` when a locator or web-first assertion can do it, or return DOM nodes (return plain data).
 
-- checking browser-side state during debugging
-- confirming storage/cookie/local browser values
-- setting up controlled browser conditions
-- collecting diagnostics when the UI does not expose the state clearly
+**Trade-off:** evaluate bypasses actionability and accessibility and does not wait for elements, so a green test may not prove the user journey.
 
-The final confidence should still come from visible behavior, business assertions, and realistic user flow.
-
-## 5. Automation Angle
-
-In automation, prefer Playwright's user-level APIs first:
-
-- `locator.click()` instead of DOM `element.click()`
-- `locator.fill()` instead of setting input value by JavaScript
-- `expect(locator).toHaveText()` instead of reading text with JavaScript for normal UI checks
-- `expect(page).toHaveURL()` instead of only reading `document.location.href`
-
-Use evaluate when the information is truly browser-side or when controlled setup is cleaner than forcing the UI:
-
-- reading `localStorage` for debugging or setup validation
-- checking browser globals
-- stubbing browser APIs before the application loads
-- inspecting custom DOM state that is not user-visible
-
-Trade-off: evaluate can bypass actionability, accessibility, and real user behavior. It can create tests that are green but do not prove the user journey.
-
-## 6. Exact Surface To Remember
+### Worked examples and exact surface to remember
 
 Page evaluate:
 
 ```typescript
 const href = await page.evaluate(() => document.location.href);
 ```
+
+**Does:** runs a function in the browser and returns the current URL. **You see:** the URL string in your test.
 
 Pass test-side data explicitly:
 
@@ -91,6 +78,8 @@ const value = await page.evaluate(id => {
 }, userId);
 ```
 
+**Does:** passes a test-side value in as the argument (the browser cannot see `userId` itself). **You see:** the function receives `'123'` as `id`. `evaluate` takes a single optional argument that can be a mix of serialisable values and handles [docs: evaluating].
+
 Locator evaluate:
 
 ```typescript
@@ -98,6 +87,8 @@ const buttonText = await page
   .getByRole('button', { name: 'Save' })
   .evaluate(button => button.textContent);
 ```
+
+**Does:** runs a function on one matched element. **You see:** the button text as a string.
 
 Evaluate handle:
 
@@ -110,6 +101,8 @@ const text = await buttonHandle.evaluate(button => button?.textContent);
 await buttonHandle.dispose();
 ```
 
+**Does:** keeps a reference to the button inside the browser, reads its text, then releases the reference. **You see:** the button's text [docs: evaluating, api/class-jshandle].
+
 Page init script:
 
 ```typescript
@@ -117,6 +110,8 @@ await page.addInitScript(value => {
   Math.random = () => value;
 }, 42);
 ```
+
+**Does:** replaces `Math.random` in every page before the app's scripts run, passing 42 in. **You see:** `Math.random()` returns 42, because the init script runs before any of the page's own scripts [docs: api/class-page#page-add-init-script].
 
 Context init script:
 
@@ -126,7 +121,9 @@ await context.addInitScript(() => {
 });
 ```
 
-## 6A. Day-To-Day Browser-Side Toolkit (what `document.querySelector` and friends can do)
+**Does:** sets a feature flag in storage in every page of the context before load. **You see:** the app starts with the flag already set (needs a real origin; see the trap below).
+
+#### Day-to-day browser-side toolkit (what `document.querySelector` and friends can do)
 
 Inside `page.evaluate()` you have the full browser API, not just `querySelector`. `document.querySelector` is only the entry point.
 
@@ -186,6 +183,8 @@ await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
 const color = await page.locator('.price').evaluate(el => getComputedStyle(el).color);
 ```
 
+**Does:** a set of read-only browser recipes: rows, links, broken images, duplicate ids, overflow, timing, state, storage reset, computed style. **You see:** plain data returned to the test (arrays, numbers, strings).
+
 **Better Playwright-native equivalent exists for many of these:** `locator.count()`, `expect(locator).toHaveCSS()`, `expect(locator).toBeFocused()`, `locator.scrollIntoViewIfNeeded()`, `context.cookies()` (also returns httpOnly cookies, which `document.cookie` cannot see), `context.storageState()`. Reach for evaluate only when none of these fit.
 
 **Init-script recipes**
@@ -213,6 +212,8 @@ await page.addInitScript(() => {
 });
 ```
 
+**Does:** init-script recipes: collect uncaught errors, freeze randomness, switch off animations. **You see:** errors read later with `page.evaluate`, stable randomness, no transitions.
+
 **Chrome DevTools console helpers (for locating and debugging by hand, not for test code):** `$('css')` = first match, `$$('css')` = all matches as an array, `$x('//xpath')` = XPath, `$0` = element currently selected in the Elements tab, `copy(obj)` = copy to clipboard. Running Playwright with `--debug` / `PWDEBUG=1` also exposes `playwright.locator('...')` and `playwright.selector($0)` in the console to test a locator live.
 
 **Rules that keep this safe**
@@ -221,38 +222,104 @@ await page.addInitScript(() => {
 - Return plain data (strings, numbers, arrays of those), never DOM nodes.
 - A first `querySelector` can run before the element exists: evaluate does **not** auto-wait. Wait with a locator first, then evaluate.
 
-## 7. Real Project Example
+### Broken -> fixed
 
-In the BASES_PLAYWRIGHT track, I would not use `page.evaluate()` to click buttons, fill forms, or validate normal page text. That would bypass the same behavior a real user depends on.
+**Trap 1: using a test variable inside evaluate.**
 
-A good use would be a focused setup or diagnostic case. For example, if a feature depends on browser storage or a browser flag, I can use an init script or evaluate-based check to confirm the browser-side setup. But the actual test should still validate the visible page flow with locators and assertions.
+```typescript
+const userId = '123';
+const v = await page.evaluate(() => localStorage.getItem(`user-${userId}`));
+```
 
-That gives speed where it helps, without weakening the proof of user behavior.
+**Does:** the function runs in the browser where `userId` does not exist. **You see:** an error from inside the browser saying the variable is not defined, because the Node.js and browser environments do not intersect [docs: evaluating]. TODO(verify): the exact message.
 
-## 8. Common Mistakes / Weak Areas
+**Fixed:** pass it as the argument.
 
-| Mistake                                                | Why It Is Weak                                                        |
-| ------------------------------------------------------ | --------------------------------------------------------------------- |
-| Using `page.evaluate()` for every action             | Bypasses Playwright actionability and user behavior                   |
-| Forgetting to pass arguments                           | Test variables are not automatically available inside browser context |
-| Returning DOM nodes directly                           | DOM nodes are browser objects, not normal serializable values         |
-| Keeping handles forever                                | Handles can retain browser-side objects longer than needed            |
-| Using init scripts to hide real product behavior       | Makes the test artificial                                             |
-| Replacing accessibility/user assertions with DOM reads | Can miss broken user-facing behavior                                  |
+```typescript
+const v = await page.evaluate(id => localStorage.getItem(`user-${id}`), userId);
+```
 
-## 9. 30-Second Answer
+**Does:** hands the value across explicitly. **You see:** the stored value, or `null` if absent.
 
-`page.evaluate()` runs JavaScript inside the browser page, while my test code runs in Node.js. I use it when I need browser-only state like `window`, `document`, or storage, or for controlled setup using init scripts. But for normal automation, I prefer locators, actions, and web-first assertions because they test the page like a user and include Playwright's waiting and actionability checks.
+**Trap 2: storage on a page made with `setContent`.** browser storage needs a real origin, so on a page made with `setContent` reading `localStorage` may be blocked by the browser. TODO(verify): this behaviour and the error text. Use a real origin (`page.goto(...)`).
 
-## 10. 2-Minute Answer
+### Commands to run
 
-Playwright has two execution contexts. The test runs in Node.js, and the application runs inside the browser. `page.evaluate()` lets me execute a function in the browser context and return a serializable result to the test. If I need to pass test data into that function, I pass it as an explicit argument because variables are not shared automatically.
+```text
+npx playwright test --debug                                  # then, in the browser console of that session:
+playwright.locator('.auth-form', { hasText: 'Log in' })      // try a locator live
+playwright.selector($0)                                      // locator for the element picked in Elements
+```
 
-For element-specific browser-side checks, Playwright also has `locator.evaluate()`. For complex browser objects that cannot be serialized, `evaluateHandle()` gives a `JSHandle`, which is a reference to an object in the browser. I use handles carefully because they keep browser-side references alive.
+**Does:** starts a debug session, then uses the console helpers documented for `--debug` / `PWDEBUG=1` runs. **You see:** the console prints the matched element count and elements; `$0` is the element selected in the browser's Elements panel. Outside Playwright, DevTools gives `$('css')`, `$$('css')`, `$x('//xpath')`, `copy(obj)`.
 
-I treat evaluate as a sharp tool. It is useful for browser storage, diagnostics, browser globals, or setup like `addInitScript()`. But I avoid using it for normal clicks, fills, and assertions because that bypasses realistic user behavior. For interview framing, my rule is: use evaluate for browser internals; use locators and assertions to prove product behavior.
+### Manual angle
 
-## 11. Interview Q&A
+Manual testers validate behavior as a user sees it. `page.evaluate()` is not a user action; it is a technical shortcut into the browser.
+
+So for interview framing, do not present evaluate as proof that a feature works. Use it as supporting help:
+
+- checking browser-side state during debugging
+- confirming storage/cookie/local browser values
+- setting up controlled browser conditions
+- collecting diagnostics when the UI does not expose the state clearly
+
+The final confidence should still come from visible behavior, business assertions, and realistic user flow.
+
+### Automation angle
+
+In automation, prefer Playwright's user-level APIs first:
+
+- `locator.click()` instead of DOM `element.click()`
+- `locator.fill()` instead of setting input value by JavaScript
+- `expect(locator).toHaveText()` instead of reading text with JavaScript for normal UI checks
+- `expect(page).toHaveURL()` instead of only reading `document.location.href`
+
+Use evaluate when the information is truly browser-side or when controlled setup is cleaner than forcing the UI:
+
+- reading `localStorage` for debugging or setup validation
+- checking browser globals
+- stubbing browser APIs before the application loads
+- inspecting custom DOM state that is not user-visible
+
+Trade-off: evaluate can bypass actionability, accessibility, and real user behavior. It can create tests that are green but do not prove the user journey.
+
+### Quick revision points
+
+- Test code runs in Node.js; app code runs in the browser.
+- `page.evaluate()` crosses into browser context.
+- Pass data explicitly into evaluate.
+- Prefer locators and assertions for user behavior.
+- `locator.evaluate()` is for element-specific browser-side inspection.
+- `evaluateHandle()` returns a browser-side reference.
+- Dispose handles when they are no longer needed.
+- `addInitScript()` runs before page JavaScript.
+- `evaluate` does not auto-wait or retry; wait with a locator first.
+- `document.querySelector` returns the first match only and does not pierce shadow DOM; Playwright locators do.
+- Prefer native APIs (`count()`, `toHaveCSS`, `context.cookies()`) before reaching for evaluate.
+- Init scripts run before `document.head` exists: touch the DOM inside `DOMContentLoaded`.
+- Strong answer: evaluate is useful, but it can bypass real user proof.
+
+### Try it (10 minutes)
+
+1. On https://demo.playwright.dev/todomvc add three todos, then `console.log(await page.evaluate(() => Object.keys(localStorage)))`. **You see:** the list of storage keys the demo app wrote. TODO(verify): the key name.
+2. Write `page.evaluate(() => userId)` with a test variable `userId` and read the `ReferenceError`; then pass it as an argument.
+3. Add `await page.addInitScript(v => { Math.random = () => v; }, 42)`, `goto('about:blank')`, and print `await page.evaluate(() => Math.random())`. **You see:** 42.
+4. Use `evaluateHandle` to get the first button, read its text, and `dispose()` it.
+
+## Project example
+
+**How I would set this up (standard practice):** I would not use `page.evaluate()` to click buttons, fill forms or validate normal page text, because that bypasses the behaviour a real user depends on. A good use is a focused setup or diagnostic case: if a feature depends on browser storage or a browser flag, use an init script or an evaluate-based check to confirm the browser-side setup, while the actual test still validates the visible flow with locators and assertions. That gives speed where it helps without weakening the proof of user behaviour.
+
+TODO(practice-project): replace with the real practice project.
+Not claimed from BASES_PLAYWRIGHT: the resume does not mention evaluate or init scripts.
+
+## Answer (say this)
+
+> Playwright test code runs in Node.js, while the app runs in the browser, and page.evaluate is the bridge. I pass values in as explicit arguments, since variables are not shared, and only serializable data comes back. I use evaluate for browser-only state like storage, globals and diagnostics, and addInitScript for controlled setup before the app's own scripts run. For clicks, fills and normal assertions I use locators and web-first assertions, because evaluate bypasses actionability and can produce green tests that do not prove the user journey. Evaluate does not auto-wait or retry, so I wait with a locator first, then evaluate.
+
+
+## Common interview Q&A
 
 **Q: Why can I not use a test variable directly inside `page.evaluate()`?**
 Because the function passed to `page.evaluate()` runs inside the browser page, not in the Node.js test scope. I pass values explicitly as arguments.
@@ -269,18 +336,17 @@ It is a reference to an object inside the browser context. It is useful when the
 **Q: What is `addInitScript()` used for?**
 It injects JavaScript before the page's own scripts run. I can use it for controlled setup, such as overriding a browser API or setting browser-side state before the app loads.
 
-## 12. Quick Revision Points
+## Weak areas to watch
 
-- Test code runs in Node.js; app code runs in the browser.
-- `page.evaluate()` crosses into browser context.
-- Pass data explicitly into evaluate.
-- Prefer locators and assertions for user behavior.
-- `locator.evaluate()` is for element-specific browser-side inspection.
-- `evaluateHandle()` returns a browser-side reference.
-- Dispose handles when they are no longer needed.
-- `addInitScript()` runs before page JavaScript.
-- `evaluate` does not auto-wait or retry; wait with a locator first.
-- `document.querySelector` returns the first match only and does not pierce shadow DOM; Playwright locators do.
-- Prefer native APIs (`count()`, `toHaveCSS`, `context.cookies()`) before reaching for evaluate.
-- Init scripts run before `document.head` exists: touch the DOM inside `DOMContentLoaded`.
-- Strong answer: evaluate is useful, but it can bypass real user proof.
+| Mistake                                                | Why It Is Weak                                                        |
+| ------------------------------------------------------ | --------------------------------------------------------------------- |
+| Using `page.evaluate()` for every action             | Bypasses Playwright actionability and user behavior                   |
+| Forgetting to pass arguments                           | Test variables are not automatically available inside browser context |
+| Returning DOM nodes directly                           | DOM nodes are browser objects, not normal serializable values         |
+| Keeping handles forever                                | Handles can retain browser-side objects longer than needed            |
+| Using init scripts to hide real product behavior       | Makes the test artificial                                             |
+| Replacing accessibility/user assertions with DOM reads | Can miss broken user-facing behavior                                  |
+
+## Key takeaway
+
+> **Evaluate for browser internals, locators and assertions for product behaviour; pass arguments explicitly and wait first, because evaluate does not auto-wait.**

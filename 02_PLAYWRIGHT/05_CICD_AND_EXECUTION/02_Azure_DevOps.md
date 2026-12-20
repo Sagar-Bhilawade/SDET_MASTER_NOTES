@@ -1,245 +1,262 @@
 # CI/CD - Azure DevOps Pipelines with Playwright
 
-## What This Covers
+## What it is
 
-Running Playwright in Azure DevOps — pipeline YAML, the one setting that catches everyone, and publishing results so they show up in the Azure test dashboard.
+Azure Pipelines (part of Azure DevOps) is Microsoft's CI/CD service. A pipeline is a YAML file (commonly `azure-pipelines.yml`) with a trigger, a pool (the machine image) and **steps**, each either a `script:` or a `task:`. For Playwright, it installs Node and the browsers, runs the tests and publishes the results and the report.
 
-This is your actual CI platform at NielsenIQ, so this is the one to be fluent in.
+It solves running the suite automatically and showing results to the whole team. It sits at the end of the testing lifecycle, after a code change. This is the CI platform named in the resume for the Playwright project.
 
----
+## Why it matters
 
-## Why It Matters (Interview Context)
+Interviewers ask this to see whether "CI-ready execution on Azure DevOps" in your project line is real, so they probe the YAML, the artifacts and the test results.
 
-If you say "Azure DevOps pipelines on VMs" in your project story, expect a follow-up. Being able to describe the YAML, artifacts, and test result publishing turns a claim into demonstrated experience.
+- **Weak answer:** "The tests run in the Azure pipeline."
+- **Strong SDET answer adds:** the step order, the `CI` variable, the condition that publishes results after failures, JUnit publishing into the Tests tab, secrets via variable groups, and how parallel jobs and matrix sharding work.
 
-The single detail that proves hands-on use: **Azure DevOps doesn't set `CI=true` automatically.** GitHub Actions does. Anyone who has actually run Playwright on Azure has hit this.
+## Topic breakdown
 
----
+### How it works, in plain words
 
-## Your 30-Second Interview Answer
+Azure Pipelines starts a fresh agent machine from the pool image (for example `ubuntu-latest`), runs your steps in order, then discards it. Tools are not kept between runs, so you install Node and the browsers each time. Playwright changes behaviour when the `CI` environment variable is set: retries, `forbidOnly` and the HTML reporter's auto-open usually key off it in the config. The official Playwright Azure example sets `CI: 'true'` in the step's `env` [docs: ci], so set it explicitly rather than relying on the agent. Test results become visible in Azure's Tests tab only if you publish a result file such as JUnit XML with a task.
 
-> "Azure DevOps pipeline is Node setup, `npm ci`, install browsers with `--with-deps`, run tests, publish results and artifacts. The one thing that catches people is that Azure doesn't set `CI=true` automatically the way GitHub Actions does — you have to set it explicitly, otherwise the HTML reporter tries to open a browser and the pipeline hangs after tests finish. Beyond that, publishing JUnit XML is what makes results show up in the Azure test dashboard rather than being buried in logs."
+### Main subtopics, terms and exact wording
 
----
+#### Pipeline vocabulary
 
-## Your 2-Minute Deep Answer
+| Term | Meaning |
+|---|---|
+| `trigger` | Branches that start the pipeline |
+| `pool.vmImage` | Microsoft-hosted agent image, for example `ubuntu-latest` |
+| `steps` | Sequence of `script:` (shell) and `task:` (packaged task) |
+| `job` | A group of steps on one agent; jobs with no dependency can run in parallel |
+| `strategy.matrix` | Runs a job several times with different variables |
+| `condition: succeededOrFailed()` | Step still runs after an earlier step failed |
+| `variables` / variable group | Pipeline values; groups can be linked to Azure Key Vault |
+| secret variable | Masked in logs; not exposed as an environment variable unless you map it |
 
-> "The baseline pipeline:
->
-> ```yaml
-> trigger:
->   branches:
->     include: [main]
->
-> pool:
->   vmImage: 'ubuntu-latest'
->
-> variables:
->   CI: 'true'                    # ← critical, see below
->
-> steps:
->   - task: NodeTool@0
->     inputs:
->       versionSpec: '20.x'
->
->   - script: npm ci
->     displayName: 'Install dependencies'
->
->   - script: npx playwright install --with-deps
->     displayName: 'Install browsers'
->
->   - script: npx playwright test
->     displayName: 'Run Playwright tests'
->     env:
->       BASE_URL: $(BASE_URL)
->       API_TOKEN: $(API_TOKEN)
->
->   - task: PublishTestResults@2
->     condition: succeededOrFailed()
->     inputs:
->       testResultsFormat: 'JUnit'
->       testResultsFiles: 'test-results/junit.xml'
->       testRunTitle: 'Playwright Tests'
->
->   - task: PublishBuildArtifacts@1
->     condition: succeededOrFailed()
->     inputs:
->       pathToPublish: 'playwright-report'
->       artifactName: 'playwright-report'
-> ```
->
-> ---
->
-> **The `CI: 'true'` issue — worth understanding properly:**
->
-> Playwright keys several behaviours off the `CI` environment variable: retries, `forbidOnly`, and — the one that bites — whether the HTML reporter auto-opens a browser when the run finishes.
->
-> GitHub Actions sets `CI=true` automatically. **Azure DevOps does not.** So without setting it explicitly:
-> - The HTML reporter tries to serve and open a report, and the pipeline hangs until it times out
-> - `retries: process.env.CI ? 2 : 0` evaluates to 0, so you get no retries and no trace-on-retry
-> - `forbidOnly: !!process.env.CI` is false, so a committed `test.only()` silently runs one test and reports green
->
-> That last one is the dangerous consequence. Someone commits a `test.only()` from local debugging, the pipeline runs a single test, everything is green, and the actual suite is broken on main. `forbidOnly` exists to catch exactly that, and it's inert without `CI` set.
->
-> ---
->
-> **`condition: succeededOrFailed()`**
->
-> This is Azure's equivalent of GitHub's `if: always()`. Without it, publishing steps are skipped when tests fail — which is when you need the report. Same self-defeating mistake, different syntax.
->
-> ---
->
-> **Publishing test results properly:**
->
-> ```typescript
-> // playwright.config.ts
-> reporter: [
->   ['html', { outputFolder: 'playwright-report', open: 'never' }],
->   ['junit', { outputFile: 'test-results/junit.xml' }],
->   ['list'],
-> ],
-> ```
->
-> The JUnit XML is what `PublishTestResults@2` consumes, and it's what makes results appear in the Azure **Tests** tab — pass/fail counts, trends over time, flaky test detection. Without it, results only exist in raw log output, which nobody reads.
->
-> `open: 'never'` on the HTML reporter is belt-and-braces alongside `CI=true`.
->
-> ---
->
-> **Parallel jobs across browsers:**
->
-> ```yaml
-> jobs:
->   - job: Chromium
->     steps: [ ... , script: npx playwright test --project=chromium ]
->
->   - job: Firefox
->     dependsOn: []          # empty = runs in parallel
->     steps: [ ... , script: npx playwright test --project=firefox ]
-> ```
->
-> `dependsOn: []` is the Azure idiom for "don't wait for anything" — jobs run concurrently. Leave it off and Azure serializes them by default in some configurations.
->
-> ---
->
-> **Sharding with a matrix:**
->
-> ```yaml
-> strategy:
->   matrix:
->     shard1: { SHARD: '1/4' }
->     shard2: { SHARD: '2/4' }
->     shard3: { SHARD: '3/4' }
->     shard4: { SHARD: '4/4' }
->
-> steps:
->   - script: npx playwright test --shard=$(SHARD)
-> ```
->
-> ---
->
-> **Secrets:**
->
-> Variable groups linked to Azure Key Vault, marked secret so they're masked in logs. Referenced as `$(VARIABLE_NAME)` and passed through `env:`. Never in the YAML file itself.
->
-> ---
->
-> **Azure DevOps vs GitHub Actions, how they compare:**
->
-> Conceptually the same — checkout, install, run, publish. The differences are ergonomic: Azure's `task:` steps are more verbose than GitHub's `uses:` actions, but the built-in test results dashboard is genuinely better than anything GitHub gives you out of the box. Azure surfaces pass rates and flaky test trends natively, which is useful when you're tracking suite health over time rather than just per-run status."
+#### Tasks used for Playwright
 
----
+| Task | Use |
+|---|---|
+| `UseNode@1` | Installs a Node version (the official example uses `version: '22'`) |
+| `PublishTestResults@2` | Reads JUnit (or other) XML into the Tests tab |
+| `PublishPipelineArtifact@1` | Publishes a folder such as `playwright-report` as a pipeline artifact |
+| `PublishBuildArtifacts@1` | Older artifact task; still works, check which one your org uses |
 
-## GitHub Actions vs Azure DevOps
+### When to use it, when not, trade-offs
 
-| | GitHub Actions | Azure DevOps |
-|---|---|---|
-| `CI=true` | Automatic | **Must set manually** |
-| Run on failure | `if: always()` | `condition: succeededOrFailed()` |
-| Reusable step | `uses: action@v4` | `task: Name@version` |
-| Parallel jobs | Default | `dependsOn: []` |
-| Test dashboard | Basic | Built-in, with trends |
-| Secrets | GitHub Secrets | Variable groups / Key Vault |
+**Use:** the company already runs work items, repos or releases in Azure DevOps, or needs the built-in Tests tab and trends.
 
----
+**Not the first choice:** an open-source project on GitHub, where GitHub Actions is simpler.
 
-## Your Real Project Example (NielsenIQ)
+**Trade-offs:**
+- Task syntax is more verbose than GitHub's `uses:` actions; the test results view is built in.
+- Microsoft-hosted agents are clean every run (slow installs); self-hosted agents are faster to reuse but you maintain them.
+- Parallel jobs depend on your organisation's parallel job allowance; extra jobs may queue.
+- Workers on CI: the Playwright docs recommend `workers: process.env.CI ? 1 : undefined` for stability, and more only on a strong machine [docs: ci].
 
-**How to frame it:**
+### Worked examples and exact surface to remember
 
-> "Our pipeline runs on Azure DevOps, orchestrating test execution on VMs, running in parallel. That pipeline work is what took our CI/CD feedback loop from **40 minutes down to 12**.
->
-> The gotcha I'd mention because it demonstrates hands-on rather than theoretical experience: Azure doesn't set `CI=true` automatically the way GitHub Actions does. Without it the HTML reporter tries to open a browser and the pipeline hangs after tests complete. But the more serious consequence is that `forbidOnly` goes inert — someone commits a `test.only()` from local debugging, the pipeline runs one test, reports green, and main is actually broken. That's the failure mode `forbidOnly` exists to prevent, and it does nothing unless `CI` is set.
->
-> The other thing I'd highlight is publishing JUnit XML through `PublishTestResults`. That's what makes results appear in Azure's Tests tab with pass rates and trends over time, rather than being buried in log output. Given that I care about first-attempt pass rate as a health metric, having that surfaced natively matters."
+**1. Baseline pipeline (shape from the official Azure example).**
 
----
+```yaml
+trigger:
+- main
+pool:
+  vmImage: ubuntu-latest
+steps:
+- task: UseNode@1
+  inputs:
+    version: '22'
+  displayName: 'Install Node.js'
+- script: npm ci
+  displayName: 'npm ci'
+- script: npx playwright install --with-deps
+  displayName: 'Install Playwright browsers'
+- script: npx playwright test
+  displayName: 'Run Playwright tests'
+  env:
+    CI: 'true'
+    BASE_URL: $(BASE_URL)
+    API_TOKEN: $(API_TOKEN)
+- task: PublishTestResults@2
+  condition: succeededOrFailed()
+  inputs:
+    testResultsFormat: 'JUnit'
+    testResultsFiles: 'test-results/junit.xml'
+    testRunTitle: 'Playwright Tests'
+- task: PublishPipelineArtifact@1
+  condition: succeededOrFailed()
+  inputs:
+    targetPath: 'playwright-report'
+    artifact: 'playwright-report'
+```
 
-## Common Interview Questions & Answers
+**Does:** installs Node, dependencies and browsers, runs the tests with `CI` set, then publishes the JUnit result and the HTML report even if tests failed [docs: ci]. **You see:** the run with a Tests tab showing pass and fail counts, and an artifact `playwright-report`. `BASE_URL` and `API_TOKEN` are pipeline variables you define; the `env:` mapping is what hands a secret to the process.
 
-### Q1: "How do you run Playwright in Azure DevOps?"
+**2. Reporters that feed it.**
 
-**A:** "NodeTool for the Node version, `npm ci`, `npx playwright install --with-deps`, run tests, then `PublishTestResults` for the JUnit XML and `PublishBuildArtifacts` for the HTML report and traces. Both publishing steps need `condition: succeededOrFailed()` so they run when tests fail — which is when you actually need them."
+```typescript
+// playwright.config.ts
+reporter: [
+  ['html', { outputFolder: 'playwright-report', open: 'never' }],
+  ['junit', { outputFile: 'test-results/junit.xml' }],
+  ['list'],
+],
+```
 
-### Q2: "What's different about Azure DevOps versus GitHub Actions?"
+**Does:** writes an HTML report that never auto-opens, a JUnit XML file for `PublishTestResults@2`, and console lines [docs: test-reporters]. **You see:** `test-results/junit.xml` and `playwright-report/` after the run.
 
-**A:** "The one that matters practically is that Azure doesn't set `CI=true` automatically. That's not cosmetic — without it the HTML reporter hangs the pipeline, and more importantly `forbidOnly` and retries go inert, so a committed `test.only()` runs one test and reports green. Beyond that, Azure's test results dashboard is better out of the box; GitHub's step syntax is less verbose."
+**3. Parallel jobs per browser.**
 
-### Q3: "How do results show up in the Azure dashboard?"
+```yaml
+jobs:
+- job: Chromium
+  pool: { vmImage: ubuntu-latest }
+  steps:
+  - script: npx playwright test --project=chromium
+- job: Firefox
+  pool: { vmImage: ubuntu-latest }
+  steps:
+  - script: npx playwright test --project=firefox
+```
 
-**A:** "Configure the JUnit reporter in Playwright config, then consume that XML with `PublishTestResults@2`. That populates the Tests tab with pass/fail counts and trends across runs. Without it results only exist in raw logs, which means nobody's tracking suite health over time."
+**Does:** defines two jobs with no dependency between them, so Azure can run them at the same time if parallel capacity is available [docs: learn.microsoft.com, jobs]. **You see:** two jobs starting together in the run view. Install steps are omitted here; each job needs them. TODO(verify): confirm the default job parallelism wording on learn.microsoft.com for your org's tier. Writing `dependsOn: []` is explicit and harmless.
 
-### Q4: "How do you handle secrets in Azure Pipelines?"
+**4. Matrix sharding.**
 
-**A:** "Variable groups linked to Key Vault, marked secret so they're masked in logs, referenced as `$(NAME)` and passed through `env:`. Never in the YAML. Same principle as anywhere — the pipeline definition is in source control, so anything in it is effectively public to everyone with repo access."
+```yaml
+strategy:
+  matrix:
+    shard1: { SHARD: '1/4' }
+    shard2: { SHARD: '2/4' }
+    shard3: { SHARD: '3/4' }
+    shard4: { SHARD: '4/4' }
+steps:
+- script: npx playwright test --shard=$(SHARD) --reporter=blob
+  env:
+    CI: 'true'
+```
 
-### Q5: "How do you run tests across browsers in parallel?"
+**Does:** runs the job four times with a different slice each [docs: test-sharding]. **You see:** four job legs, each with fewer tests. To get one report, publish each leg's `blob-report` and merge with `npx playwright merge-reports`.
 
-**A:** "Separate jobs per project with `dependsOn: []`, which is Azure's way of saying don't wait for anything. Each job runs its own project and internally parallelizes across workers. So Chromium and Firefox suites run concurrently rather than sequentially, which roughly halves wall-clock time for cross-browser coverage."
+**5. Secrets.** Put them in a variable group (optionally linked to Azure Key Vault), mark them secret, reference as `$(NAME)` and map them in `env:`. They never appear in the YAML.
 
----
+### Broken -> fixed
 
-## Weak Areas to Watch
+**Trap: publish steps skipped after a failure.**
 
-❌ **Don't forget `CI: 'true'`**
-→ Pipeline hangs, and `forbidOnly` silently stops protecting you.
+```yaml
+- script: npx playwright test
+- task: PublishTestResults@2
+  inputs:
+    testResultsFiles: 'test-results/junit.xml'
+```
 
-❌ **Don't omit `condition: succeededOrFailed()`**
-→ Reports skipped exactly when tests fail.
+**Does:** the publish task runs only if the test step succeeded. **You see:** a red pipeline with an empty Tests tab, the moment you need it.
 
-❌ **Don't skip JUnit publishing**
-→ Results stay buried in logs with no trend tracking.
+**Fixed:** add `condition: succeededOrFailed()` to every publish step.
 
-❌ **Don't put secrets in YAML**
-→ The pipeline file is in source control.
+**Second trap: `CI` not set.** Without it, the config's `process.env.CI` checks are false: `retries` becomes 0, `forbidOnly` is off so a committed `test.only` would run one test and pass, and the HTML reporter's default can try to serve the report after a failed run and keep the job waiting. Set `CI: 'true'` explicitly and use `open: 'never'`.
 
----
+### Commands to run
 
-## Key Takeaway for Interview
+```bash
+npx playwright install --with-deps              # browsers plus OS libraries on the agent
+npx playwright test --project=chromium          # one browser project
+npx playwright test --shard=2/4 --reporter=blob # one shard, blob report
+npx playwright merge-reports --reporter html ./all-blob-reports
+```
 
-Azure specifics are where you demonstrate hands-on rather than theoretical CI experience.
+**Does:** the commands the pipeline scripts call, also usable locally [docs: ci, test-cli]. **You see:** the test summary in the log; for the merge command, an HTML report folder.
 
-The detail that proves it:
+### Manual angle
 
-> **"Azure doesn't set `CI=true` automatically like GitHub Actions does. The visible symptom is the HTML reporter hanging the pipeline — but the serious one is `forbidOnly` going inert, so a committed `test.only()` runs one test and reports green while main is broken."**
+Where a manual tester reads a checklist and ticks results, the Tests tab shows the same pass and fail view for the automated run.
 
-And the operational one:
+### Automation angle
 
-> **"Publishing JUnit XML is what puts results in Azure's Tests tab with trends. Without it you have per-run pass/fail in logs and no way to see the suite decaying."**
+Publish JUnit so results are visible and trendable, publish the HTML report and traces as artifacts, set `CI`, keep secrets in variable groups. Best level: pipeline is the execution layer; keep tests independent so they can be split into jobs or shards.
 
----
+### Checklist
 
-## Checklist
+- `CI: 'true'` set explicitly.
+- `--with-deps` on browser install.
+- `condition: succeededOrFailed()` on publish steps.
+- JUnit reporter configured and published.
+- HTML report published as an artifact, `open: 'never'`.
+- Secrets in variable groups or Key Vault, mapped via `env:`.
+- Blob reports merged for sharded runs.
 
-✅ `CI: 'true'` set in pipeline variables
-✅ `--with-deps` on browser install
-✅ `condition: succeededOrFailed()` on both publish steps
-✅ JUnit reporter configured and published
-✅ HTML report published as build artifact
-✅ `open: 'never'` on the HTML reporter
-✅ Secrets from variable groups / Key Vault
-✅ `dependsOn: []` for parallel browser jobs
+### Quick revision points
 
----
+- Pipeline: trigger, pool, steps; `script` and `task`.
+- Set `CI` yourself; the official Azure example does.
+- `succeededOrFailed()` is the Azure counterpart of a run-after-failure condition.
+- JUnit plus `PublishTestResults@2` feeds the Tests tab.
+- Secret variables need `env:` mapping.
+- Docs recommend 1 worker on CI by default.
 
-**Remember:** `forbidOnly` protects nothing if `CI` isn't set. 🎯
+### Try it (10 minutes)
+
+1. In a free Azure DevOps project, create a pipeline from example 1 with your demo repo.
+2. Add the `junit` reporter to the config.
+3. Run it, open the Tests tab.
+4. Make one test fail and check the results still publish.
+
+**You see:** (as the docs describe) results in the Tests tab after a failing run; remove the condition and they disappear.
+
+## Project example
+
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps.
+
+**How I would set this up (standard practice):** the baseline pipeline above, `CI` set explicitly, JUnit and the HTML report published after failures, secrets from a variable group, and sharding with blob reports merged only if one agent is too slow.
+
+TODO(verify): the resume does not state pipeline details (VMs, parallel jobs, JUnit publishing, variable groups). Removed from the old note: "our pipeline orchestrates VMs in parallel" as the cause of the gain, the claim that Azure "doesn't set CI" as a certainty (the docs only show it set explicitly), and "dependsOn: [] or Azure serialises jobs".
+TODO(practice-project): replace the standard-practice example with the real practice pipeline.
+
+## Answer (say this)
+
+> In Azure DevOps my Playwright pipeline installs Node, runs `npm ci`, installs browsers with `--with-deps`, runs the tests, then publishes JUnit results and the HTML report. Two details matter: I set `CI` explicitly so retries and `forbidOnly` behave, and I put `succeededOrFailed()` on the publish steps so results appear when tests fail. Secrets come from variable groups, not YAML. My Playwright framework has CI-ready execution on Azure DevOps. For more speed I would shard with blob reports, merged into one report, and keep workers low on each agent, because the official guidance is one worker on CI. The trade-off is agent cost: more shards finish sooner but use more jobs.
+
+## Common interview Q&A
+
+### Q: How do you run Playwright in Azure DevOps?
+
+`UseNode`, `npm ci`, `npx playwright install --with-deps`, run the tests with `CI` set, then publish JUnit with `PublishTestResults@2` and the report as an artifact, both with `succeededOrFailed()`.
+
+### Q: What is different from GitHub Actions?
+
+Task syntax and secrets handling differ, and the Tests tab is built in. The official Azure example sets `CI: 'true'` explicitly, so I do too. In GitHub Actions the CI variable is already set.
+
+### Q: How do results reach the Tests tab?
+
+Add the JUnit reporter in the Playwright config and point `PublishTestResults@2` at the XML file.
+
+### Q: How do you handle secrets?
+
+Variable groups, optionally linked to Key Vault, marked secret and mapped into `env:` as `$(NAME)`. Never in the YAML, which is in source control.
+
+### Q: How do you run browsers in parallel?
+
+One job per project with no dependency between them, or a matrix; parallelism depends on the organisation's parallel job capacity.
+
+### Q: Why does `CI` matter to Playwright?
+
+Configs commonly key retries, `forbidOnly` and workers off it. Without it a committed `test.only` can run alone and pass.
+
+### Q: How would you shard?
+
+A matrix with `--shard=$(SHARD)` and the blob reporter, publish each blob report, merge them into one HTML report.
+
+## Weak areas to watch
+
+- Forgetting `CI` and `succeededOrFailed()`.
+- Assuming secret variables are automatically environment variables.
+- Claiming pipeline details the resume does not state.
+- Crediting parallel jobs or sharding for a speed-up you cannot show.
+- Asserting Azure's `CI` behaviour as fact without checking.
+
+## Key takeaway
+
+> **Set `CI` yourself, publish results after failures, and keep secrets out of YAML: that is what makes an Azure pipeline trustworthy.**

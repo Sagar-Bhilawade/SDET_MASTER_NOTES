@@ -1,329 +1,251 @@
-# Playwright - Hooks: beforeEach, afterEach, beforeAll, afterAll
+# Hooks
 
-## What Are Hooks?
+## What it is
 
-Hooks are functions that run at specific points in test execution:
-- **beforeAll** - Runs once before ALL tests in a file
-- **afterAll** - Runs once after ALL tests in a file  
-- **beforeEach** - Runs before EACH test
-- **afterEach** - Runs after EACH test
+Hooks are functions that Playwright Test runs at fixed points around tests: `test.beforeAll`,
+`test.beforeEach`, `test.afterEach` and `test.afterAll`. They are declared at the top of a file or inside a
+`test.describe` block, and they apply to the tests in that scope only.
 
-Hooks are useful for setup/teardown that applies to all tests in a file.
+They solve shared setup and cleanup within one file. They sit next to fixtures, which are the preferred tool for
+reusable setup across files.
 
----
+## Why it matters
 
-## Why It Matters (Interview Context)
+"When do you use hooks and when fixtures?" is a standard follow-up to the fixtures question. It tests whether you
+understand lifecycle, scope and cleanup, not just the names.
 
-Interviewers ask about hooks because:
-1. **Shows you understand test lifecycle**
-2. **Demonstrates cleanup discipline** (tests don't leave garbage)
-3. **Proves you avoid test interdependence** (each test is independent)
+- **Weak answer:** "beforeEach runs before each test."
+- **Strong SDET answer adds:** the four hooks and where they run (per test or per worker), that they are scoped to a file or `describe`, that `afterEach` still runs after a failure, what happens when `beforeAll` fails, and why reusable setup belongs in fixtures.
 
-Important: **Fixtures are preferred over hooks for most cases.** But hooks have their place.
+## Topic breakdown
 
----
+### How it works, in plain words
 
-## Your 30-Second Interview Answer
+The four hooks differ in how often they run. `beforeEach` and `afterEach` wrap every test in their scope, so they
+get the per-test fixtures such as `page`. `beforeAll` and `afterAll` run once per worker process for the tests in
+their scope, so they cannot use `page`, only worker-level fixtures such as `browser`. The hook names are on the `test`
+object: `test.beforeEach(...)`, not a bare `beforeEach(...)`. Hooks are plain functions tied to a place in one file,
+which is why they are good for simple local setup and poor for logic shared across the suite.
 
-> "Hooks (beforeEach, afterEach) run before/after tests. I use fixtures for most setup, but hooks handle global setup (like starting a test server in beforeAll). At NielsenIQ, most setup is in fixtures for reusability, hooks handle only suite-level concerns."
+### Main subtopics, terms and exact wording
 
----
+#### The four hooks
 
-## Your 2-Minute Deep Answer
+| Hook | Runs | Gets | Typical use |
+|---|---|---|---|
+| `test.beforeAll` | Once per worker, before the first test in scope | Worker fixtures (`browser`), `testInfo` | Seed data once, set up shared state |
+| `test.beforeEach` | Before every test in scope | Test fixtures (`page`, `request`), `testInfo` | Navigate to a start page |
+| `test.afterEach` | After every test in scope, even on failure | Test fixtures, `testInfo` | Per-test cleanup, attach debug data |
+| `test.afterAll` | Once per worker, after the last test in scope | Worker fixtures, `testInfo` | Remove shared data |
 
-> "Hooks and fixtures both manage setup/teardown, but they're different:
->
-> **FIXTURES (Preferred):**
-> - Reusable across test files
-> - Can be parameterized
-> - Lazy evaluation
-> - Clear dependencies
-> - Scoped (test, worker, project)
->
-> **HOOKS (Use when fixtures don't fit):**
-> - Run in a specific file
-> - Not reusable
-> - Always run (no lazy evaluation)
-> - Good for suite-level setup
->
-> **When to Use Hooks:**
->
-> **1. beforeAll/afterAll (Project/Worker Setup)**
-> ```typescript
-> beforeAll(async () => {
->   // Start test server ONCE before all tests
->   await startTestServer();
-> });
->
-> afterAll(async () => {
->   // Stop test server ONCE after all tests
->   await stopTestServer();
-> });
->
-> // All tests in this file use the same server
-> test('Test 1', async ({ page }) => { ... });
-> test('Test 2', async ({ page }) => { ... });
-> ```
->
-> Why not fixture? This is global setup, not per-test setup.
->
-> **2. beforeEach/afterEach (Test-Level Cleanup)**
->
-> Generally, use fixtures instead. But hooks are useful if:
-> - You need the raw Playwright API (not a custom test type)
-> - You're adding to existing hook-based code
->
-> ```typescript
-> beforeEach(async ({ page }) => {
->   // Clear browser cache before each test
->   await page.context().clearCookies();
-> });
->
-> afterEach(async ({ page }) => {
->   // Take screenshot on failure
->   if (testInfo.status !== 'passed') {
->     await page.screenshot({ path: `failure-${testInfo.title}.png` });
->   }
-> });
-> ```
->
-> **At NielsenIQ:**
->
-> **Our Strategy:**
-> - ✅ Use fixtures for reusable setup (auth, database, API)
-> - ✅ Use hooks for suite-level setup (starting server, global config)
-> - ✅ Avoid beforeEach if fixture can do it
-> - ✅ Always cleanup in afterEach (or use fixtures for auto-cleanup)
->
-> **Example:**
-> ```typescript
-> // ❌ Don't do this (use fixtures instead)
-> beforeEach(async ({ page }) => {
->   await page.goto('/login');
->   await page.getByTestId('email').fill('user@example.com');
->   await page.getByTestId('password').fill('password123');
->   await page.getByRole('button', { name: 'Login' }).click();
-> });
->
-> // ✅ Do this (fixture)
-> export const authenticatedUser = base.extend({
->   page: async ({ page }, use) => {
->     // Login setup
->     await use(page);
->   },
-> });
->
-> // ✅ Hooks are okay for this
-> beforeAll(async () => {
->   // Start test server
->   await startServer();
-> });
->
-> afterAll(async () => {
->   // Stop test server
->   await stopServer();
-> });
-> ```
->
-> **Hook Best Practices:**
->
-> **1. ALWAYS CLEANUP**
-> ```typescript
-> afterEach(async ({ page }) => {
->   // Cleanup cookies, localStorage
->   await page.context().clearCookies();
->   await page.evaluate(() => localStorage.clear());
-> });
-> ```
->
-> **2. HANDLE ERRORS IN HOOKS**
-> ```typescript
-> beforeEach(async ({ page }) => {
->   try {
->     await page.goto('http://localhost:3000');
->   } catch (error) {
->     console.error('Setup failed:', error);
->     throw error;
->   }
-> });
-> ```
->
-> **3. SKIP CLEANUP IF NOT NEEDED**
-> ```typescript
-> // Bad: Too much cleanup
-> afterEach(async ({ page }) => {
->   await page.close();  // Page is auto-closed anyway
->   await page.context().close();  // Context is auto-closed anyway
-> });
->
-> // Good: Only cleanup what you added
-> afterEach(async ({ page }) => {
->   // Only cleanup resources you explicitly created
->   // Page/context cleanup is automatic
-> });
-> ```"
-
----
-
-## Hook Lifecycle
+#### Execution order
 
 ```
-Test File Starts
-    ↓
-beforeAll()  ← Runs once before all tests
-    ↓
-Test 1
-    ├── beforeEach()  ← Runs before this test
-    ├── Test logic
-    └── afterEach()   ← Runs after this test
-    ↓
-Test 2
-    ├── beforeEach()  ← Runs before this test
-    ├── Test logic
-    └── afterEach()   ← Runs after this test
-    ↓
-afterAll()  ← Runs once after all tests
-    ↓
-Test File Ends
+file starts
+  beforeAll            (once per worker)
+    test 1:  beforeEach -> test body -> afterEach
+    test 2:  beforeEach -> test body -> afterEach
+  afterAll             (once per worker)
+file ends
 ```
 
----
+Hooks inside `test.describe` run only for tests in that block. Top-level hooks apply to the whole file [docs: test-hooks].
 
-## Hooks vs Fixtures Comparison
+#### Hooks versus fixtures
 
-| Aspect | Hooks | Fixtures |
-|--------|-------|----------|
-| **Reusability** | File-level only | Cross-file reusable |
-| **Scoping** | beforeEach/afterEach | test/worker/project |
-| **Lazy** | No (always run) | Yes (only if used) |
-| **Parameters** | No | Yes (parameterizable) |
-| **Dependencies** | Manual | Automatic |
-| **Best for** | Suite setup | Per-test setup |
+| | Hooks | Fixtures |
+|---|---|---|
+| Reuse | One file or `describe` | Across files |
+| Runs | For every test in scope | Only when requested |
+| Setup and teardown | Separate hooks | Together, around `use` |
+| Dependencies | Manual ordering | Resolved automatically |
 
----
+### When to use it, when not, trade-offs
 
-## Your Real Project Example (NielsenIQ)
+**Use:** simple setup used by one file (go to a start page, seed one record), or a quick `afterEach` that attaches extra debug data.
 
-**Good: Using hooks for suite-level setup**
+**Do not:** copy the same login or data setup into many files' hooks. Move it to a fixture. For starting an app or dev server, use the `webServer` option in `playwright.config.ts`, and for one-time global preparation, use a setup project or `globalSetup`, not `beforeAll` [docs: test-webserver, test-global-setup-teardown].
+
+**Trade-offs:**
+- `beforeAll` runs again in each worker, and again after a worker restarts (for example after a failure), so it is not "once per run".
+- If `beforeAll` fails, the tests in its scope are not run, so a flaky `beforeAll` hides many tests.
+- Setup and cleanup in separate hooks can drift apart; a fixture keeps them together.
+
+### Worked examples and exact surface to remember
+
+**1. `beforeEach` for a common start point.**
+
 ```typescript
-// tests/integration/api.spec.ts
-let apiServer: Server;
+import { test, expect } from '@playwright/test';
 
-beforeAll(async () => {
-  // Start test server once
-  apiServer = await startTestServer();
+test.beforeEach(async ({ page }) => {
+  await page.goto('/dashboard');
 });
 
-afterAll(async () => {
-  // Stop test server once
-  await apiServer.close();
-});
-
-test('API returns 200', async ({ request }) => {
-  const response = await request.get('/api/health');
-  expect(response.status()).toBe(200);
-});
-
-test('API handles errors', async ({ request }) => {
-  const response = await request.post('/api/invalid', { data: {} });
-  expect(response.status()).toBe(400);
+test('shows the welcome heading', async ({ page }) => {
+  await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible();
 });
 ```
 
-**Not Good: Using hooks for per-test setup**
+**Does:** opens the dashboard before each test in the file [docs: test-hooks]. **You see:** every test starts on the dashboard without repeating `goto`.
+
+**2. `afterEach` that uses `testInfo`.**
+
 ```typescript
-// ❌ Don't do this (use fixtures instead)
-beforeEach(async ({ page }) => {
-  const login = new LoginPage(page);
-  await login.login('user@example.com', 'password123');
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) {
+    await testInfo.attach('page-url', { body: page.url(), contentType: 'text/plain' });
+  }
 });
-
-test('User creates project', async ({ page }) => {
-  // Already logged in
-});
-
-test('User edits project', async ({ page }) => {
-  // Already logged in
-});
-
-// Problem: Setup is duplicated in 50+ test files
-// Use a fixture instead!
 ```
 
----
+**Does:** attaches the page URL to the report when a test did not end as expected [docs: test-hooks]. **You see:** the extra attachment in the HTML report only for failing tests. `afterEach` runs after a failed test too.
 
-## Common Interview Questions & Answers
+**3. `beforeAll` and `afterAll` for shared data.**
 
-### Q1: "When should you use hooks vs fixtures?"
+```typescript
+test.describe('orders', () => {
+  let orderId: string;
 
-**A:** "Fixtures for reusable per-test setup (auth, database). Hooks for suite-level setup that runs once (starting server). Most setup should be fixtures because they're reusable and lazy."
+  test.beforeAll(async ({ request }) => {
+    // worker-level work; no `page` here
+    const response = await request.post('/api/orders', { data: { item: 'book' } });
+    orderId = (await response.json()).id;
+  });
 
-### Q2: "What if a hook fails?"
+  test.afterAll(async ({ request }) => {
+    await request.delete(`/api/orders/${orderId}`);
+  });
 
-**A:** "The entire test file fails. If beforeAll fails, all tests in that file are marked as failed. That's why it's important to handle errors in hooks properly."
+  test('order is listed', async ({ page }) => {
+    await page.goto(`/orders/${orderId}`);
+  });
+});
+```
 
-### Q3: "Should you put test-specific setup in beforeEach?"
+**Does:** creates one order before the group and deletes it afterwards. **You see:** one create call per worker, not one per test. Note that `request` is available in `beforeAll` here only if your Playwright version provides it as a worker-level fixture; if not, create an API context from `playwright.request` [docs: test-hooks].
 
-**A:** "No. Use fixtures. beforeEach runs for EVERY test even if some don't need it. Fixtures are lazy - they only run when a test uses them."
+### Broken -> fixed
 
-### Q4: "How do you handle cleanup if a test fails?"
+**Trap: a bare hook name and a `page` in `beforeAll`.**
 
-**A:** "afterEach runs even if the test fails. That's its job - cleanup resources regardless of outcome. Use testInfo.status to check if test passed/failed if you need different cleanup logic."
+```typescript
+beforeAll(async ({ page }) => {   // two mistakes
+  await page.goto('/seed');
+});
+```
 
-### Q5: "Can hooks call fixtures?"
+**Does:** `beforeAll` is not a global function (it is `test.beforeAll`), and `page` is a per-test fixture, so it is not available in a worker-level hook. **You see:** a reference error, or an error that the fixture is not available in `beforeAll`.
 
-**A:** "Hooks and fixtures are different systems. Don't mix them. Use fixtures for setup that tests need, hooks for setup that doesn't depend on test context."
+**Fixed:** use `test.beforeEach` if you need `page` for every test, or do the one-time setup in `test.beforeAll` through an API call, which needs no browser page.
 
----
+**Second trap: heavy per-test setup in `beforeEach` copied across files.** Move it to a fixture (see the Fixtures note) so it lives in one place and runs only for tests that ask for it.
 
-## What You Should Be Ready to Explain
+### Commands to run
 
-✅ Difference between beforeEach and beforeAll  
-✅ When to use hooks vs fixtures  
-✅ How to handle cleanup in afterEach  
-✅ Hook execution order  
-✅ Error handling in hooks  
-✅ Why fixtures are preferred  
+```bash
+npx playwright test tests/orders.spec.ts      # run one file
+npx playwright test --workers=1               # one worker: beforeAll runs once
+npx playwright test --workers=3               # beforeAll runs once per worker that picks up the file
+npx playwright test --repeat-each=2           # run each test twice to see hook order and counts
+```
 
----
+**Does:** change worker count and repetition so you can watch hook behaviour [docs: running-tests]. **You see:** with more workers, `beforeAll` (add a `console.log`) prints once per worker, not once overall.
 
-## Weak Areas to Watch
+### Manual angle
 
-❌ **Don't put:** Per-test setup in hooks  
-→ **Reality:** Use fixtures for reusability
+A manual tester prepares the starting state before each case (log in, open the page) and tidies up afterwards.
+`beforeEach` and `afterEach` are that routine, automated.
 
-❌ **Don't forget:** Cleanup in afterEach  
-→ **Reality:** Every test cleanup must happen
+### Automation angle
 
-❌ **Don't ignore:** Hook failures  
-→ **Reality:** Failing beforeAll fails all tests
+Keep hooks to simple, local steps. Put reusable setup, data creation and anything needing guaranteed cleanup into fixtures.
+Create data through the API where possible. Best level: one-time environment setup belongs in config (`webServer`,
+setup project), not in a test file.
 
-❌ **Don't mix:** Hooks and fixtures  
-→ **Reality:** Keep them separate
+### Checklist
 
----
+- Use `test.beforeEach`, not bare `beforeEach`.
+- `page` only in per-test hooks; use API calls in `beforeAll`.
+- Cleanup in `afterEach` or `afterAll`, or better, in a fixture.
+- Do not rely on `beforeAll` running once per run.
+- Hooks are scoped by file or `describe`.
+- Prefer fixtures for anything reused across files.
 
-## Key Takeaway for Interview
+### Quick revision points
 
-Hooks are for suite-level setup. Fixtures are for per-test setup. Use the right tool for the job.
+- Four hooks: `beforeAll`, `beforeEach`, `afterEach`, `afterAll`.
+- `beforeAll` and `afterAll` run per worker, not per run.
+- `afterEach` runs even after failure.
+- A failing `beforeAll` blocks its tests.
+- Reusable setup goes in fixtures.
+- Dev server goes in `webServer`, not a hook.
 
-If you're putting the same setup in beforeEach in 50+ files, you should be using fixtures.
+### Try it (10 minutes)
 
-**At NielsenIQ:** Most setup is in fixtures. Hooks handle only the global concerns.
+1. Create a file with a `console.log('beforeAll')` in `test.beforeAll`, `console.log('beforeEach')` in `test.beforeEach`, and so on, plus two tests.
+2. Run it with `npx playwright test --workers=1` and read the order of the logs.
+3. Run it again with `--workers=2` and see whether `beforeAll` prints more than once.
+4. Make one test fail on purpose and check that `afterEach` still prints.
 
-**Your competitive edge:** You know when to use hooks vs fixtures, not just that they exist. ✨
+**You see:** the order from the diagram above, `afterEach` after a failure, and `beforeAll` counted per worker.
 
----
+## Project example
 
-## Hook Checklist
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): a Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps.
 
-✅ beforeAll/afterAll for suite-level setup (not per-test)  
-✅ beforeEach/afterEach only when fixtures can't  
-✅ Always cleanup in afterEach  
-✅ Handle errors in hooks  
-✅ No test-specific logic in hooks  
-✅ Prefer fixtures for reusability  
+**How I would set this up (standard practice):** reusable setup in fixtures, small file-local hooks for a start page or a debug attachment, API calls for one-time data, and the dev server in the config.
 
----
+TODO(verify): whether BASES_PLAYWRIGHT uses hooks at all, and for what. The resume mentions fixtures and API-assisted setup/cleanup, not hooks. The old note said "at NielsenIQ, hooks handle only suite-level concerns" and that setup was duplicated in "50+ test files"; neither is on the resume, so they were removed.
+TODO(verify): whether `request` is available inside `test.beforeAll` in your Playwright version, and the timeout that applies to `beforeAll`.
+TODO(practice-project): replace the standard-practice example with the real practice project.
 
-**Remember:** Hooks run for their scope. Use them wisely. 🎯
+## Answer (say this)
+
+> Hooks are functions that run around tests: `beforeEach` and `afterEach` wrap every test in their scope, while `beforeAll` and `afterAll` run once per worker. They are scoped to a file or `describe`, `afterEach` still runs when a test fails, and `page` is available only in the per-test hooks. I use them for small local steps, like opening a start page, and put reusable setup and cleanup in fixtures, where they live together and run only when needed. The trade-off is that hooks run for every test in scope, so hooks copied from file to file quietly turn into duplication and slow the suite down.
+
+## Common interview Q&A
+
+### Q: Hooks or fixtures?
+
+Fixtures for reusable setup and cleanup across files; hooks for small, local steps in one file.
+
+### Q: What is the difference between `beforeEach` and `beforeAll`?
+
+`beforeEach` runs before every test and can use `page`. `beforeAll` runs once per worker for its scope and cannot use
+per-test fixtures.
+
+### Q: Does `afterEach` run when a test fails?
+
+Yes. Use `testInfo.status` and `testInfo.expectedStatus` if you need to do something different on failure.
+
+### Q: What happens if `beforeAll` fails?
+
+The tests in its scope are not run, so one failing `beforeAll` can fail or skip a whole group. Keep it simple and
+reliable.
+
+### Q: Does `beforeAll` run once per run?
+
+No, once per worker. With several workers, or after a worker restarts following a failure, it runs again.
+
+### Q: Where do you start the dev server?
+
+In the `webServer` option of `playwright.config.ts`, not in a hook.
+
+### Q: Can you use `page` in `beforeAll`?
+
+No. `page` is a per-test fixture. Use `beforeEach`, or an API call in `beforeAll`.
+
+## Weak areas to watch
+
+- Writing bare `beforeEach` instead of `test.beforeEach`.
+- Using `page` in `beforeAll`.
+- Saying `beforeAll` runs once per run.
+- Copying the same setup hooks across many files.
+- Starting a server in a hook instead of `webServer`.
+- Cleanup that is missing when a test fails.
+- Claiming how many files or tests use your hooks without a source.
+
+## Key takeaway
+
+> **Hooks are small file-level steps around tests (`beforeAll` and `afterAll` per worker, `beforeEach` and `afterEach` per test); anything reusable belongs in a fixture.**

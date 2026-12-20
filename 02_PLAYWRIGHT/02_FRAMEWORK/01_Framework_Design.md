@@ -1,366 +1,294 @@
-# Playwright - Framework Design: Building Scalable Test Architecture
+# Framework Design
 
-## What is Framework Design?
+## What it is
 
-Framework design is how you structure your codebase to make tests scalable, maintainable, and reusable. It's not just "running tests" - it's building infrastructure.
+Framework design is how you structure a Playwright codebase so tests stay readable, reusable and
+cheap to change as the suite grows. It is the layer around the tests: folders, page objects,
+fixtures, helpers, config and data.
 
-A good framework:
+It solves one problem: without structure, every test repeats setup and selectors, so one UI
+change breaks dozens of files. It sits between writing single tests and running them in CI.
 
-- Reusable - Eliminates code duplication
-- Maintainable - Separates concerns (tests, pages, utilities)
-- Scalable - Scales from 100 to 10,000 tests without chaos
-- Makes debugging easy
-- Allows new SDETs to write tests in 30 minutes, not 3 days
+## Why it matters
 
----
+Interviewers use "walk me through your framework" to see whether you think like an owner of a
+suite or like a script writer. It is the most common Playwright round-two question.
 
-## Why It Matters (Interview Context)
+- **Weak answer:** "I have a tests folder and a pages folder."
+- **Strong SDET answer adds:** the reason for each layer (what changes together, lives together), where setup lives (fixtures, not copy-pasted steps), how data and config are kept central, and the trade-off (structure costs time up front).
 
-Interviewers ask about framework design because:
+## Topic breakdown
 
-1. **Shows architectural thinking** (not just "I write test scripts")
-2. **Demonstrates scalability** (can your framework handle growth?)
-3. **Explains maintainability** (can others maintain your tests?)
-4. **Shows leadership** (would they want you designing their framework?)
+### How it works, in plain words
 
-Bad framework = a large suite that's impossible to maintain.
-Good framework = a large suite that anyone can maintain.
+A framework is a set of rules about **where things live**, based on one idea: put code that
+changes for the same reason in the same place. Selectors change when the UI changes, so they
+live in page objects. Setup changes when the product flow changes, so it lives in fixtures.
+Environment details change per environment, so they live in config. The test file then only says
+what behaviour to check. If you follow that, a UI change touches one page object, not every test.
+The usual failure is the opposite: every test logs in by hand, so one login change means editing
+every file.
 
----
+### Main subtopics, terms and exact wording
 
-## Your 30-Second Interview Answer
+#### Layers of a typical Playwright framework
 
-> "At NielsenIQ, I designed the framework around separation of concerns: tests describe WHAT to verify, page objects encapsulate HOW to interact, fixtures handle setup and teardown. Each test ends up 5-10 lines — behaviour, not implementation. Folders organized by feature rather than test type. That structure is what let us hold **90% regression coverage** while keeping the suite maintainable, and it's part of why the CI/CD feedback loop came down from **40 minutes to 12**."
+| Layer | Holds | Changes when |
+|---|---|---|
+| `tests/` | Specs, grouped by feature | A feature's behaviour changes |
+| `pages/` | Page objects: locators + actions per page or component | The UI changes |
+| `fixtures/` | `test.extend` setup and teardown (login, API data, DB) | The setup flow changes |
+| `utils/` | Helpers: API calls, data builders, DB queries | A service contract changes |
+| `config/` | `playwright.config.ts`, constants, environment values | The environment changes |
+| `data/` | Test data (JSON, factories) | Test scenarios change |
 
----
+#### Folder layout
 
-## Your 2-Minute Deep Answer
-
-> "Building a Playwright framework is like building production code - structure matters.
->
-> **Our Framework Architecture at NielsenIQ:**
->
-> ```
-> tests/
->   ├── auth/
->   │   ├── login-valid-credentials.spec.ts      (Test files)
->   │   ├── logout-clears-session.spec.ts
->   ├── dashboard/
->   │   ├── display-user-widgets.spec.ts
->   │   ├── edit-widget-preferences.spec.ts
->
-> pages/
->   ├── LoginPage.ts                             (Page Objects)
->   ├── DashboardPage.ts
->   ├── BasePage.ts
->
-> fixtures/
->   ├── auth.fixture.ts                          (Setup/Teardown)
->   ├── user.fixture.ts
->   ├── database.fixture.ts
->
-> utils/
->   ├── dataUtils.ts                             (Helpers)
->   ├── apiHelpers.ts
->   ├── dbHelpers.ts
->
-> config/
->   ├── playwright.config.ts
->   ├── constants.ts
->
-> data/
->   ├── testData.json                            (Test Data)
->   ├── users.json
-> ```
->
-> **Why this structure?**
->
-> **1. SEPARATION OF CONCERNS**
->
-> Test files describe WHAT:
->
-> ```typescript
-> // tests/auth/login-valid-credentials.spec.ts
-> test('User logs in with valid credentials', async ({ loginPage }) => {
->   await loginPage.navigateToLoginPage();
->   await loginPage.fillEmail('user@example.com');
->   await loginPage.fillPassword('password123');
->   await loginPage.clickLoginButton();
->   await expect(page).toHaveURL('/dashboard');
-> });
-> ```
->
-> Page objects encapsulate HOW:
->
-> ```typescript
-> // pages/LoginPage.ts
-> export class LoginPage {
->   constructor(private page: Page) {}
->
->   async navigateToLoginPage() {
->     await this.page.goto('/login');
->   }
->
->   async fillEmail(email: string) {
->     await this.page.getByTestId('email-input').fill(email);
->   }
->
->   async clickLoginButton() {
->     await this.page.getByRole('button', { name: 'Login' }).click();
->   }
-> }
-> ```
->
-> Why? If the email field changes from data-testid='email-input' to data-testid='user-email', you update ONE place (LoginPage), not 50+ tests.
->
-> **2. FIXTURE-BASED SETUP**
->
-> Instead of beforeEach hooks in tests:
->
-> ```typescript
-> // ❌ Scattered logic in every test
-> test('User edits profile', async ({ page }) => {
->   await page.goto('/login');
->   await page.getByTestId('email').fill('user@example.com');
->   await page.getByTestId('password').fill('pass');
->   await page.getByRole('button', { name: 'Login' }).click();
->   await page.waitForURL('/dashboard');
->   // ... NOW test the actual feature
-> });
-> ```
->
-> Use fixtures:
->
-> ```typescript
-> // fixtures/auth.fixture.ts
-> export const authenticatedUser = base.extend({
->   loginPage: async ({ page }, use) => {
->     const loginPage = new LoginPage(page);
->     await loginPage.login('user@example.com', 'password123');
->     await use(loginPage);
->   },
-> });
->
-> // tests/profile/edit-profile.spec.ts
-> test('User edits profile', async ({ loginPage, page }) => {
->   // Already logged in, ready to test
->   await page.getByTestId('profile-btn').click();
->   // ... test actual feature
-> });
-> ```
->
-> **3. ORGANIZED BY FEATURE**
->
-> NOT: tests/positive/, tests/negative/, tests/smoke/
-> (Mixes related features)
->
-> YES: tests/auth/, tests/dashboard/, tests/payments/
-> (All related tests together)
->
-> Why? New dev joins. They want to modify the dashboard feature. They open tests/dashboard/ and find everything. Not scattered across 5 folders.
->
-> **4. REUSABLE UTILITIES**
->
-> ```typescript
-> // utils/apiHelpers.ts
-> export async function createUserViaAPI(email: string, password: string) {
->   const response = await request.post('/api/users', {
->     data: { email, password }
->   });
->   return response.json();
-> }
->
-> // Now used in fixtures and tests
-> // Every test can reuse this without duplicating
-> ```
->
-> **5. CENTRALIZED CONFIGURATION**
->
-> One source of truth:
->
-> ```typescript
-> // config/constants.ts
-> export const TIMEOUTS = {
->   NAVIGATION: 30000,
->   ELEMENT_VISIBLE: 5000,
-> };
->
-> export const API_BASE_URL = process.env.API_URL || 'http://localhost:3000';
->
-> // If timeouts need to change, update once
-> ```
->
-> **At NielsenIQ:**
->
-> Our framework decisions:
->
-> - ✅ Feature-based folder structure
-> - ✅ Page Object Model for all pages
-> - ✅ Fixtures for setup/teardown
-> - ✅ Utilities for API, DB, helpers
-> - ✅ Tests are 5-10 lines (pure behavior description)
-> - ✅ One setup in fixture, used by 50+ tests
->
-> Result:
->
-> - ✅ 90% regression coverage, and the suite stays maintainable
-> - ✅ New SDET writes tests in 30 minutes
-> - ✅ Change login flow → update LoginPage once → 50+ tests adapt
-> - ✅ Debug time: 5-10 minutes (not 2 hours)"
-
----
-
-## Framework Design Principles
-
-| Principle                        | What It Means                           | Why It Matters                               |
-| -------------------------------- | --------------------------------------- | -------------------------------------------- |
-| **DRY**                    | Don't Repeat Yourself                   | Write once, use 50 times (in fixtures/utils) |
-| **Separation of Concerns** | Tests describe WHAT, pages describe HOW | Change page → tests still pass              |
-| **Reusability**            | Fixtures, utilities, page objects       | Scale from 100 to 10,000 tests               |
-| **Maintainability**        | Clear structure, organized folders      | New dev understands code in 30 min           |
-| **Scalability**            | Add 100 tests without complexity        | Framework grows with codebase                |
-
----
-
-## Your Real Project Example (NielsenIQ)
-
-**Before (Poor Framework):**
-
-```typescript
-// Every test duplicates login logic
-test('User creates project', async ({ page }) => {
-  await page.goto('/login');
-  await page.getByTestId('email').fill('user@example.com');
-  await page.getByTestId('password').fill('password123');
-  await page.click('button:has-text("Login")');
-  await page.waitForNavigation();
-  
-  // NOW test the actual feature
-  await page.click('button:has-text("Create Project")');
-  // ...
-});
-
-test('User deletes project', async ({ page }) => {
-  await page.goto('/login');  // Duplicated!
-  await page.getByTestId('email').fill('user@example.com');  // Duplicated!
-  // ...
-});
-
-// EVERY test repeats the login logic
-// Hundreds of lines of duplicated setup
-// Change the login flow → update every one of them
+```
+tests/
+  auth/            login.spec.ts, logout.spec.ts
+  dashboard/       widgets.spec.ts
+pages/             LoginPage.ts, DashboardPage.ts, BasePage.ts
+fixtures/          auth.fixture.ts, data.fixture.ts
+utils/             apiHelpers.ts, dataBuilders.ts
+config/            constants.ts
+data/              users.json
+playwright.config.ts
 ```
 
-**After (Good Framework):**
+**Does:** groups tests by feature, not by type. **You see:** a new teammate working on the dashboard opens `tests/dashboard/` and finds everything about it in one place.
+
+#### Design principles
+
+| Principle | What it means | Why it matters |
+|---|---|---|
+| DRY | Write setup once, reuse it | One change, one edit |
+| Separation of concerns | Tests say what, pages say how | A UI change does not touch test logic |
+| Reusability | Fixtures, helpers, page objects | The suite grows without copy-paste |
+| Maintainability | Clear folders and naming | Anyone can find and change code |
+| Scalability | Adding tests needs no new structure | Cost per test stays flat |
+
+### When to use it, when not, trade-offs
+
+**Use:** a suite that will grow past a few dozen tests, or be maintained by more than one person.
+
+**Do not:** over-build for a tiny suite. A page object for a one-page demo, or five layers for ten tests, is cost without benefit.
+
+**Trade-offs:**
+- Structure costs time up front, and pays back only as the suite grows.
+- Page objects add indirection; keep them thin (locators and actions), with no assertions hidden inside.
+- Feature folders mean a cross-cutting suite such as smoke needs tags or a project, not a separate folder tree [docs: test-annotations].
+
+### Worked examples and exact surface to remember
+
+**1. The test says what; the page object says how.**
+
+```typescript
+// pages/LoginPage.ts
+import { Page } from '@playwright/test';
+
+export class LoginPage {
+  constructor(private readonly page: Page) {}
+
+  async goto() {
+    await this.page.goto('/login');
+  }
+
+  async login(email: string, password: string) {
+    await this.page.getByLabel('Email').fill(email);
+    await this.page.getByLabel('Password').fill(password);
+    await this.page.getByRole('button', { name: 'Log in' }).click();
+  }
+}
+```
+
+**Does:** hides the selectors and steps of the login page behind two methods. **You see:** if the email field's label changes, you edit this one file and every test using `login()` adapts.
+
+**2. A fixture owns setup, so tests start ready.**
 
 ```typescript
 // fixtures/auth.fixture.ts
-export const authenticatedUser = base.extend({
-  page: async ({ page }, use) => {
-    const login = new LoginPage(page);
-    await login.login('user@example.com', 'password123');
-    await use(page);
+import { test as base, expect } from '@playwright/test';
+import { LoginPage } from '../pages/LoginPage';
+
+type Fixtures = { loggedInPage: import('@playwright/test').Page };
+
+export const test = base.extend<Fixtures>({
+  loggedInPage: async ({ page }, use) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await loginPage.login('user@example.com', 'password123');
+    await expect(page).toHaveURL(/dashboard/);
+    await use(page); // the test runs here
   },
 });
+export { expect };
 
-// tests/projects/create-project.spec.ts
-test('User creates project', async ({ page }) => {
-  // Already logged in!
-  await page.click('button:has-text("Create Project")');
-  // ...
+// tests/profile/edit-profile.spec.ts
+import { test, expect } from '../../fixtures/auth.fixture';
+
+test('user edits their profile', async ({ loggedInPage }) => {
+  await loggedInPage.getByRole('link', { name: 'Profile' }).click();
+  await expect(loggedInPage.getByRole('heading', { name: 'Profile' })).toBeVisible();
 });
-
-test('User deletes project', async ({ page }) => {
-  // Already logged in!
-  await page.click('project-row');
-  // ...
-});
-
-// Change login flow → Update LoginPage once → All tests adapt
 ```
 
-**The Win:**
+**Does:** the fixture logs in before the test and hands over a ready page [docs: test-fixtures]. **You see:** the test body starts at the feature, with no login lines. Everything after `await use(page)` in the fixture runs as teardown.
 
-- Removed the duplicated setup block from every test file
-- Login change → update ONE place, and every test adapts
-- New SDET productivity: 30 min vs 3 days
+**3. A helper that uses API setup, not UI clicks.**
 
----
+```typescript
+// utils/apiHelpers.ts
+import { APIRequestContext } from '@playwright/test';
 
-## Common Interview Questions & Answers
+export async function createUserViaApi(request: APIRequestContext, email: string, password: string) {
+  const response = await request.post('/api/users', { data: { email, password } });
+  if (!response.ok()) throw new Error(`Create user failed: ${response.status()}`);
+  return response.json();
+}
+```
 
-### Q1: "How do you keep tests maintainable as they grow?"
+**Does:** creates test data through the API, which is faster and less flaky than clicking through the UI. **You see:** a created user object, or a clear error with the status code if the call fails [docs: api-testing].
 
-**A:** "Framework design. Separate concerns: tests describe WHAT to verify, page objects describe HOW to interact. Organize by feature, not test type. Use fixtures for setup/teardown, utilities for reusable logic. At scale, every line of code is reused by multiple tests — no duplication."
+**4. One place for environment values.**
 
-### Q2: "A developer changes the login flow. What happens to your tests?"
+```typescript
+// playwright.config.ts
+import { defineConfig } from '@playwright/test';
 
-**A:** "One update in LoginPage, all 50+ login tests adapt. That's the power of Page Object Model. If tests were scattered with duplicate login logic, I'd update 50+ places - error-prone and slow."
+export default defineConfig({
+  testDir: './tests',
+  use: { baseURL: process.env.BASE_URL ?? 'http://localhost:3000' },
+});
+```
 
-### Q3: "What's your folder structure?"
+**Does:** sets the tests folder and a base URL from an environment variable. **You see:** `page.goto('/login')` resolves against `baseURL`, so the same tests run against any environment [docs: test-configuration].
 
-**A:** "Feature-based. tests/auth/, tests/dashboard/, tests/payments/. Each feature folder has all related tests. pages/ has page objects, fixtures/ has setup/teardown, utils/ has helpers. New dev opens tests/dashboard/ and finds everything related to dashboard."
+### Broken -> fixed
 
-### Q4: "How do you scale from 100 to 1000 tests?"
+**Trap: every test logs in by hand.**
 
-**A:** "Good framework design makes scaling automatic. If I use fixtures for setup and utilities for helpers, adding 900 more tests doesn't require structural changes. The infrastructure already exists."
+```typescript
+test('user creates project', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('user@example.com');
+  await page.getByLabel('Password').fill('password123');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.getByRole('button', { name: 'Create project' }).click();
+});
+// ...and the same five lines again in every other test
+```
 
-### Q5: "How do you get new team members up to speed?"
+**Does:** repeats the login in every test. **You see:** when the login page changes, every test file needs the same edit, and a missed one fails for the wrong reason.
 
-**A:** "Framework is self-documenting. Open tests/auth/login.spec.ts → See what tests are doing. Open pages/LoginPage.ts → See how page object works. Open fixtures/auth.fixture.ts → See setup pattern. In 30 minutes, they can write their first test."
+**Fixed:** move login into a fixture (example 2 above), so the test is only the feature steps. If the login page changes, you edit `LoginPage` once.
 
----
+### Commands to run
 
-## What You Should Be Ready to Explain
+```bash
+npx playwright test                       # run all tests
+npx playwright test tests/auth            # run one feature folder
+npx playwright test --list                # list tests without running them
+npx playwright test --project=chromium    # run one project from the config
+npx playwright test -g "profile"          # run tests whose title matches
+```
 
-✅ Why framework design matters (not just "running tests")
-✅ Your folder structure at NielsenIQ (feature-based)
-✅ How Page Object Model reduces duplication
-✅ Why fixtures are better than beforeEach hooks
-✅ How changes propagate (update once, tests adapt)
-✅ Your scaling strategy, and the coverage it sustains
+**Does:** run the whole suite, one feature, or a filtered set [docs: running-tests]. **You see:** the feature-based layout lets you run exactly one area with a folder path, and `--list` shows the structure without executing anything.
 
----
+### Manual angle
 
-## Weak Areas to Watch
+Manual testers already group test cases by feature or module in a test plan. The framework folders
+follow the same grouping, so a manual case maps to a spec file you can find.
 
-❌ **Don't say:** "I just put all tests in one folder"
-→ **Reality:** Structure matters as tests grow
+### Automation angle
 
-❌ **Don't repeat:** Login logic in every test
-→ **Reality:** Use fixtures to write once, use 50 times
+What to automate: critical user journeys through the UI, with data setup through the API. What
+stays out of the UI layer: anything an API or unit test can check faster. Best level: keep UI tests few
+and meaningful, push the rest down.
 
-❌ **Don't mix:** Test logic with page interaction
-→ **Reality:** Tests describe WHAT, pages describe HOW
+### Checklist for a solid framework
 
-❌ **Don't hardcode:** URLs, timeouts, credentials
-→ **Reality:** Use configuration files for everything
+- Feature-based folders.
+- Page objects for pages and shared components.
+- Fixtures for setup and teardown, not copy-pasted steps.
+- Helpers for API, data and DB work.
+- Central config and constants, no hard-coded URLs or timeouts.
+- Tests that read as behaviour.
+- A UI change touches one file.
 
----
+### Quick revision points
 
-## Key Takeaway for Interview
+- Group code by what changes together.
+- Tests say what, page objects say how, fixtures say setup.
+- Organise by feature, not by test type.
+- Setup through the API, checks through the UI.
+- Central config, no hard-coded values.
 
-Good framework design is invisible - tests are simple, setup is clean, changes propagate automatically. Bad framework design is visible - tests are verbose, setup is scattered, changes break everything.
+### Try it (10 minutes)
 
-Your framework design shows if you think about long-term maintainability, not just "making tests work today."
+1. Create a small project with `npm init playwright@latest` and open the generated example test.
+2. Move its locators into a `pages/ExamplePage.ts` class with two methods.
+3. Move any repeated setup into a fixture with `test.extend`.
+4. Run `npx playwright test --list`, then run a single feature folder by path.
 
-**At NielsenIQ:** The architecture is why 90% regression coverage stayed maintainable instead of becoming a maintenance burden. That's the competitive advantage. ✨
+**You see:** the test body shrinks to the behaviour, and running one folder runs only that feature.
 
----
+## Project example
 
-## Framework Architecture Checklist
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): a Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps.
 
-✅ Feature-based folder organization
-✅ Page Object Model for all pages
-✅ Fixtures for setup/teardown (not beforeEach)
-✅ Utilities for reusable logic (API, DB, helpers)
-✅ Centralized configuration
-✅ Tests are 5-10 lines (pure behavior)
-✅ One change → Tests adapt automatically
-✅ New dev can write tests in 30 minutes
+**How I would set this up (standard practice):** feature folders, thin page objects, fixtures for login and data, API helpers for setup, one config file for environments.
 
-If you have all 8, your framework is solid.
+TODO(verify): the exact folder layout, page-object use and how many tests follow it in BASES_PLAYWRIGHT. The resume names reusable fixtures and API-assisted setup, but not the folder structure. The old note stated a 5-10 line test size, a "30 minutes to write a first test" onboarding claim and a 5-10 minute debug time; none are in the verified metrics, so they were removed.
+TODO(practice-project): replace the standard-practice example with the real practice project.
 
----
+## Answer (say this)
 
-**Remember:** Framework design is about making the next person's life easier (often your future self). Build for scale, not for today. 🎯
+> I design a Playwright framework around separation of concerns: tests say what to verify, page objects own how to interact with the UI, and fixtures own setup and teardown. That keeps tests short, and a UI change is fixed in one place instead of fifty tests. I organise folders by feature, keep config and data central, keep assertions in the tests, and use API calls for setup and cleanup. In my Playwright and TypeScript work I built a UI end-to-end framework with API-assisted setup, reusable fixtures and meaningful assertions. The trade-off is structure up front, which pays off once the suite grows.
+
+## Common interview Q&A
+
+### Q: How do you keep tests maintainable as they grow?
+
+Separate concerns: tests describe what to verify, page objects describe how to interact. Organise by
+feature, use fixtures for setup and helpers for reusable logic, so nothing is duplicated.
+
+### Q: A developer changes the login flow. What happens to your tests?
+
+I update `LoginPage` once, and every test that uses it adapts. If login steps were copied into each
+test, I would edit every one of them and risk missing some.
+
+### Q: What is your folder structure?
+
+Feature-based: `tests/auth`, `tests/dashboard` and so on, plus `pages/`, `fixtures/`, `utils/`,
+`config/` and `data/`. Someone working on a feature finds all its tests in one folder.
+
+### Q: Fixtures or `beforeEach`?
+
+Fixtures: they are reusable across files, explicit in the test signature, run only when a test asks
+for them and clean up after themselves. A `beforeEach` runs for every test in its scope whether
+needed or not.
+
+### Q: How do you scale from 100 to 1,000 tests?
+
+If setup lives in fixtures and logic in helpers, new tests reuse what exists, so no structural change is
+needed. Structure only changes when a new kind of thing appears, such as a new environment.
+
+### Q: Do you put assertions inside page objects?
+
+I keep page objects to locators and actions, and assertions in the tests, so the test shows what is
+being verified. A small, clearly named check helper is acceptable if it removes real duplication.
+
+## Weak areas to watch
+
+- Describing the folders without saying why each layer exists.
+- Putting all tests in one folder.
+- Repeating login in every test instead of using a fixture.
+- Mixing test logic with page interaction.
+- Hard-coding URLs, timeouts or credentials instead of using config.
+- Claiming exact numbers (test size, onboarding time, debug time) that are not in your verified metrics.
+- Over-building structure for a small suite.
+
+## Key takeaway
+
+> **Put code that changes together in one place: tests say what, page objects say how, fixtures own setup, config owns environments, and a UI change touches one file.**

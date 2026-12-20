@@ -1,372 +1,254 @@
-# Playwright - Test Organization: Folder Structure & Naming Conventions
+# Test Organization
 
-## What is Test Organization?
+## What it is
 
-How you organize folders and name files determines if teammates can find tests and add new ones easily.
+Test organization is how you arrange test files, folders, names, groups and tags so that anyone can find a
+test, add one, and run the right subset. It covers folder layout, file and test naming, `test.describe` grouping,
+tags, and how Playwright finds your tests.
 
-Bad organization: tests scattered everywhere, unclear naming, impossible to find related tests.
-Good organization: feature-based folders, clear naming patterns, anyone can add tests in 5 minutes.
+It solves "where do I put this, and how do I run only these?" It sits between framework structure (which folders exist)
+and execution (which tests run, and in which order).
 
----
+## Why it matters
 
-## Why It Matters (Interview Context)
+Interviewers ask this to see whether you can keep a suite navigable at 500 tests, not 50. It also shows whether you
+know how Playwright actually picks tests and runs them in parallel.
 
-Interviewers ask about organization because:
-1. **Shows scalability thinking** (100 tests? 1000 tests? How do you scale?)
-2. **Demonstrates team collaboration** (can others find and modify your tests?)
-3. **Proves structural discipline** (not just "running tests")
+- **Weak answer:** "I put tests in folders by feature."
+- **Strong SDET answer adds:** a naming convention and why, tags for smoke and regression subsets, grouping with `describe`, that files are the unit of parallelism, and when feature folders need tags to cut across them.
 
-Organization matters as much as the tests themselves.
+## Topic breakdown
 
----
+### How it works, in plain words
 
-## Your 30-Second Interview Answer
+Playwright searches `testDir` for files matching `testMatch` (by default `*.spec.ts`, `*.test.ts` and similar), loads
+each one, and collects the `test(...)` calls inside. Files are the unit of work given to workers: different files run
+in parallel, while tests inside one file run in order in one worker unless you set `fullyParallel`. So organization
+affects both findability and speed. Folders give people a map, titles and tags give you filters, and `describe`
+blocks give shared hooks and a readable report.
 
-> "At NielsenIQ, tests are organized by feature: tests/auth/, tests/dashboard/, tests/payments/. Each feature has related tests together. Files named action-scenario.spec.ts (login-valid-credentials.spec.ts). Page objects in pages/PascalCase.ts, utilities in utils/camelCase.ts. New dev opens tests/auth/ and finds everything about authentication."
+### Main subtopics, terms and exact wording
 
----
+#### Feature-based layout, not type-based
 
-## Your 2-Minute Deep Answer
+| Type-based (avoid) | Feature-based (prefer) |
+|---|---|
+| `positive/`, `negative/`, `smoke/` folders | `auth/`, `dashboard/`, `payments/` folders |
+| Login tests scattered across three folders | All login tests in `tests/auth/` |
+| Adding a login test: guess a folder | Adding a login test: open `tests/auth/` |
 
-> "Organization is about making it easy to ADD tests, not just run them.
->
-> **Bad Organization (Scattered):**
-> ```
-> tests/
->   ├── test1.spec.ts
->   ├── test2.spec.ts
->   ├── test3.spec.ts
->   ├── positive/
->   │   ├── login.spec.ts
->   │   ├── dashboard.spec.ts
->   ├── negative/
->   │   ├── login-error.spec.ts
->   │   ├── dashboard-error.spec.ts
->   ├── smoke/
->   │   ├── login.spec.ts
->   │   ├── dashboard.spec.ts
->
-> Problem: Login tests are in 3 places!
-> Feature spread across positive/negative/smoke.
-> Impossible to find all login-related tests.
-> ```
->
-> **Good Organization (Feature-Based):**
-> ```
-> tests/
->   ├── auth/
->   │   ├── login-valid-credentials.spec.ts
->   │   ├── login-invalid-password.spec.ts
->   │   ├── login-user-locked.spec.ts
->   │   ├── logout.spec.ts
->   │   ├── password-reset.spec.ts
->   ├── dashboard/
->   │   ├── display-widgets.spec.ts
->   │   ├── edit-widget-preferences.spec.ts
->   │   ├── delete-widget.spec.ts
->   ├── payments/
->   │   ├── create-payment-valid-card.spec.ts
->   │   ├── create-payment-invalid-card.spec.ts
->   │   ├── refund-payment.spec.ts
->
-> Benefit: All auth tests together. Easy to find, modify, add new.
-> New dev: \"I need to add a password reset test.\" Opens tests/auth/, adds file.
-> ```
->
-> **File Naming Conventions:**
->
-> **1. TEST FILES: action-scenario.spec.ts**
->
-> ```
-> ✅ login-valid-credentials.spec.ts  (action: login, scenario: valid credentials)
-> ✅ create-payment-insufficient-funds.spec.ts  (action: create-payment, scenario: insufficient-funds)
-> ✅ delete-widget-requires-confirmation.spec.ts
->
-> ❌ test1.spec.ts  (unclear)
-> ❌ login-test.spec.ts  (redundant \"test\")
-> ❌ auth.spec.ts  (too vague)
-> ```
->
-> Why action-scenario?
-> - Describes what the test does
-> - Group similar tests visually (all login tests together)
-> - Easy to search (grep for \"login-\")
->
-> **2. PAGE OBJECTS: PascalCase.ts**
->
-> ```
-> pages/
->   ├── LoginPage.ts
->   ├── DashboardPage.ts
->   ├── PaymentPage.ts
->   ├── BasePage.ts
->
-> ✅ Matches class names
-> ✅ Clear hierarchy (classes are capitalized)
-> ```
->
-> **3. UTILITIES: camelCase.ts**
->
-> ```
-> utils/
->   ├── apiHelpers.ts
->   ├── dbHelpers.ts
->   ├── dateUtils.ts
->   ├── selectDropdownValue.ts
->
-> ✅ Standard JavaScript naming
-> ✅ Functions are lowercase
-> ```
->
-> **4. FIXTURES: descriptive-name.fixture.ts**
->
-> ```
-> fixtures/
->   ├── auth.fixture.ts
->   ├── database.fixture.ts
->   ├── api.fixture.ts
->
-> ✅ Clear what the fixture does
-> ✅ .fixture suffix distinguishes from other files
-> ```
->
-> **Folder Structure at NielsenIQ:**
->
-> ```
-> project/
->   ├── tests/
->   │   ├── auth/
->   │   │   ├── login-valid-credentials.spec.ts
->   │   │   ├── login-invalid-password.spec.ts
->   │   │   ├── logout.spec.ts
->   │   ├── dashboard/
->   │   │   ├── display-widgets.spec.ts
->   │   │   ├── edit-preferences.spec.ts
->   │   ├── payments/
->   │   │   ├── create-payment-valid.spec.ts
->   │   │   ├── create-payment-error.spec.ts
->   │
->   ├── pages/
->   │   ├── LoginPage.ts
->   │   ├── DashboardPage.ts
->   │   ├── PaymentPage.ts
->   │   ├── BasePage.ts
->   │
->   ├── fixtures/
->   │   ├── auth.fixture.ts
->   │   ├── database.fixture.ts
->   │   ├── api.fixture.ts
->   │
->   ├── utils/
->   │   ├── apiHelpers.ts
->   │   ├── dbHelpers.ts
->   │   ├── testData.ts
->   │
->   ├── data/
->   │   ├── testData.json
->   │   ├── users.json
->   │
->   ├── config/
->   │   ├── playwright.config.ts
->   │   ├── constants.ts
->   │
->   ├── playwright-report/  (Generated)
->   ├── test-results/       (Generated)
-> ```
->
-> **Why This Structure?**
->
-> 1. **Feature-based**: Related tests grouped together
-> 2. **Clear separation**: Tests don't mix with pages/utils
-> 3. **Scalable**: Add 100 tests without restructuring
-> 4. **Learnable**: New dev understands within 1 hour
-> 5. **Findable**: grep for \"tests/dashboard/\" finds all dashboard tests
->
-> **Best Practices:**
->
-> **1. ONE TEST FILE PER FEATURE/SCENARIO**
-> ```
-> ✅ tests/auth/login-valid-credentials.spec.ts (Tests valid login)
-> ✅ tests/auth/login-invalid-password.spec.ts (Tests invalid password)
->
-> ❌ tests/auth/login-all-scenarios.spec.ts (Mixes scenarios)
-> ```
->
-> **2. KEEP TEST FILES FOCUSED**
-> ```
-> ✅ 5-10 tests per file (Related scenario tests)
->
-> ❌ 50 tests per file (Too many, hard to navigate)
-> ```
->
-> **3. USE NESTED FOLDERS FOR LARGE FEATURES**
-> ```
-> tests/payments/
->   ├── create/
->   │   ├── valid-card.spec.ts
->   │   ├── invalid-card.spec.ts
->   ├── refund/
->   │   ├── refund-success.spec.ts
->   │   ├── refund-error.spec.ts
-> ```
->
-> **4. SHARED DATA IN SEPARATE FOLDER**
-> ```
-> data/
->   ├── users.json
->   ├── testData.json
->   ├── paymentCards.json
->
-> Used by tests and fixtures
-> Not mixed with test files
-> ```"
+Cross-cutting sets, like smoke or regression, are tags, not folders.
 
----
+#### Naming conventions
 
-## Folder Structure Template
+| Thing | Convention | Example |
+|---|---|---|
+| Test file | feature-or-action, kebab-case, `.spec.ts` | `login.spec.ts`, `password-reset.spec.ts` |
+| Test title | a sentence about behaviour | `'shows an error for a wrong password'` |
+| Page object | PascalCase class and file | `LoginPage.ts` |
+| Helper | camelCase | `apiHelpers.ts` |
+| Fixture file | name plus `.fixture.ts` | `auth.fixture.ts` |
+| Data file | descriptive name | `users.json` |
 
-```
-project/
-├── tests/                          # All test files
-│   ├── auth/                       # Feature folder
-│   │   ├── login-valid.spec.ts
-│   │   ├── login-invalid.spec.ts
-│   │   ├── logout.spec.ts
-│   ├── dashboard/
-│   │   ├── display-widgets.spec.ts
-│   │   ├── edit-preferences.spec.ts
-│   ├── payments/
-│   │   ├── create-payment.spec.ts
-│   │   ├── refund-payment.spec.ts
-│
-├── pages/                          # Page Objects
-│   ├── LoginPage.ts
-│   ├── DashboardPage.ts
-│   ├── PaymentPage.ts
-│   ├── BasePage.ts
-│
-├── fixtures/                       # Reusable setup
-│   ├── auth.fixture.ts
-│   ├── database.fixture.ts
-│   ├── api.fixture.ts
-│
-├── utils/                          # Helper functions
-│   ├── apiHelpers.ts
-│   ├── dbHelpers.ts
-│   ├── testData.ts
-│
-├── data/                           # Test data
-│   ├── users.json
-│   ├── payments.json
-│
-├── config/                         # Configuration
-│   ├── playwright.config.ts
-│   ├── constants.ts
-│
-├── playwright.config.ts            # Main config
-├── package.json
-```
+#### Grouping, tags and selection
 
----
+| Tool | What it does |
+|---|---|
+| `test.describe('login', () => {...})` | Groups tests, scopes hooks, titles the report |
+| `test('title', { tag: '@smoke' }, ...)` | Adds a tag you can filter on |
+| `--grep @smoke` / `--grep-invert @slow` | Runs or skips by title or tag |
+| `test.skip`, `test.fixme`, `test.fail` | Marks known gaps explicitly |
+| `projects` with `testMatch` | Runs different folders with different settings |
 
-## Naming Convention Summary
+### When to use it, when not, trade-offs
 
-| Type | Pattern | Example |
-|------|---------|---------|
-| **Test files** | action-scenario.spec.ts | login-valid-credentials.spec.ts |
-| **Page objects** | PascalCase.ts | LoginPage.ts |
-| **Utilities** | camelCase.ts | apiHelpers.ts |
-| **Fixtures** | name.fixture.ts | auth.fixture.ts |
-| **Data files** | descriptive.json | users.json |
+**Use:** feature folders plus tags from the start of a suite that will grow.
 
----
+**Do not:** create a file per scenario, or a single giant file per feature. Neither helps; the first makes hundreds of tiny files, the second hides tests and slows parallelism.
 
-## Your Real Project Example (NielsenIQ)
+**Trade-offs:**
+- Smaller files give more parallelism but more navigation; larger files are the reverse.
+- Tags need discipline: an untagged test silently drops out of the smoke run.
+- Deep folder nesting makes paths long and hard to remember.
 
-**File structure:**
+### Worked examples and exact surface to remember
+
+**1. A feature layout.**
+
 ```
 tests/
-├── auth/
-│   ├── login-valid-credentials.spec.ts
-│   ├── login-invalid-password.spec.ts
-│   ├── login-user-locked.spec.ts
-│   ├── logout-clears-session.spec.ts
-├── dashboard/
-│   ├── display-user-widgets.spec.ts
-│   ├── edit-widget-preferences.spec.ts
-│   ├── delete-widget.spec.ts
+  auth/
+    login.spec.ts
+    password-reset.spec.ts
+  dashboard/
+    widgets.spec.ts
+pages/        LoginPage.ts
+fixtures/     auth.fixture.ts
+utils/        apiHelpers.ts
+data/         users.json
+playwright.config.ts
 ```
 
-**Why this works:**
-- Login tests grouped together
-- File names describe scenario (valid, invalid, locked)
-- Easy to add new test (create file in auth/)
-- Easy to find all dashboard tests
-- New dev: \"I need login tests.\" Opens tests/auth/.
+**Does:** puts every test for a feature in one folder. **You see:** `npx playwright test tests/auth` runs exactly the authentication tests.
 
----
+**2. Grouping and tagging.**
 
-## Common Interview Questions & Answers
+```typescript
+import { test, expect } from '@playwright/test';
 
-### Q1: "How do you organize tests as they grow?"
+test.describe('login', () => {
+  test('logs in with valid credentials', { tag: '@smoke' }, async ({ page }) => {
+    // ...
+  });
 
-**A:** "Feature-based folders. tests/auth/, tests/dashboard/, etc. Each feature has all related tests together. Not by test type (positive/negative) - that scatters related tests. Scale from 100 to 1000 tests without restructuring."
+  test('shows an error for a wrong password', async ({ page }) => {
+    // ...
+  });
+});
+```
 
-### Q2: "What do you name your test files?"
+**Does:** groups two tests under `login` and tags one as smoke [docs: test-annotations]. **You see:** in the report the titles read "login > logs in with valid credentials", and `--grep @smoke` selects only the tagged test.
 
-**A:** "action-scenario.spec.ts format. login-valid-credentials.spec.ts describes what it tests. Makes files searchable and grouped logically. Also clear what failed if CI shows 'login-invalid-password.spec.ts failed'."
+**3. Selecting by tag and by path.**
 
-### Q3: "Should page objects be in tests/ folder?"
+```bash
+npx playwright test --grep @smoke              # only smoke-tagged tests
+npx playwright test --grep-invert @slow        # everything except @slow
+npx playwright test tests/auth/login.spec.ts   # one file
+npx playwright test tests/auth -g "wrong password"   # a folder, filtered by title
+```
 
-**A:** "No, separate pages/ folder. Tests describe WHAT, pages describe HOW. Don't mix them. Same for utils, fixtures, data. Clear separation makes code easier to navigate."
+**Does:** runs a subset by tag, by file, by folder or by title [docs: running-tests]. **You see:** only the matching tests listed and run.
 
-### Q4: "How do you handle shared test data?"
+**4. Marking a known gap.**
 
-**A:** "Separate data/ folder with JSON files (users.json, paymentCards.json). Tests and fixtures import from there. Not hardcoded in tests, not scattered everywhere."
+```typescript
+test.fixme('refund flow shows a receipt', async ({ page }) => {
+  // known bug, tracked elsewhere
+});
+```
 
-### Q5: "What if a feature has many tests?"
+**Does:** records a test that should exist but is skipped on purpose [docs: test-annotations]. **You see:** it shows as skipped in the report, so the gap is visible instead of lost.
 
-**A:** "Nested folders. tests/payments/create/ and tests/payments/refund/. Keep each file focused. 5-10 tests per file is ideal - larger files become hard to navigate."
+### Broken -> fixed
 
----
+**Trap: type-based folders.**
 
-## What You Should Be Ready to Explain
+```
+tests/positive/login.spec.ts
+tests/negative/login-error.spec.ts
+tests/smoke/login.spec.ts
+```
 
-✅ Feature-based organization  
-✅ Naming conventions (action-scenario.spec.ts)  
-✅ Folder structure reasoning  
-✅ Scalability (100 to 1000 tests)  
-✅ How it enables team collaboration  
-✅ Your structure at NielsenIQ  
+**Does:** splits one feature across three folders. **You see:** a person fixing the login page cannot see all its tests, and one change needs edits in three places.
 
----
+**Fixed:** put all login tests in `tests/auth/` and mark which ones are smoke with `{ tag: '@smoke' }`.
 
-## Weak Areas to Watch
+**Second trap: one file per scenario.** Hundreds of tiny files make navigation worse. Group related scenarios in one file per feature area or user flow, and split a file only when it grows hard to read or needs different parallel settings.
 
-❌ **Don't organize:** By test type (positive/negative)  
-→ **Reality:** Organize by feature
+### Commands to run
 
-❌ **Don't mix:** Tests, pages, utils in same folder  
-→ **Reality:** Separate concerns into different folders
+```bash
+npx playwright test --list                       # show every test and its project
+npx playwright test --list --grep @smoke        # show which tests a tag selects
+npx playwright test --project=chromium tests/auth
+npx playwright test --fully-parallel             # let tests in a file run in parallel
+```
 
-❌ **Don't name:** test1.spec.ts, login-test.spec.ts  
-→ **Reality:** Use action-scenario format
+**Does:** list and filter the suite without running it, and change how tests are parallelised [docs: running-tests]. **You see:** `--list` shows the structure and tag selection, a quick check that a new tag or folder is picked up.
 
-❌ **Don't scatter:** Test data across files  
-→ **Reality:** Centralize in data/ folder
+### Manual angle
 
----
+Manual test cases are grouped by module in a test plan and tagged by type (smoke, regression). Feature folders mirror the
+modules and tags mirror the types, so a manual case can be traced to its automated spec.
 
-## Key Takeaway for Interview
+### Automation angle
 
-Organization is infrastructure. Good organization makes it easy to add tests, find tests, modify tests.
+Keep UI journeys in feature folders and tag cross-cutting sets. Run smoke on every pull request, the full regression on a
+schedule or before release. Best level: the organisation should let CI choose a subset by tag or path without changing code.
 
-At scale, organization determines whether you can maintain the suite or it becomes chaos.
+### Checklist
 
-**At NielsenIQ:** Your feature-based structure scales. New dev adds tests in 5 minutes.
+- Feature folders, not positive/negative folders.
+- Behaviour-style test titles.
+- Tags for smoke, regression and slow tests.
+- `describe` for hooks and readable reports.
+- Pages, fixtures, utils and data outside `tests/`.
+- Files sized for readability and parallelism.
+- Skipped tests marked with `fixme`, not deleted.
 
-**Your competitive edge:** You think about scaling from day 1. ✨
+### Quick revision points
 
----
+- Feature folders, tags for cross-cutting sets.
+- Files are the unit of parallelism.
+- `--grep` filters by title and tag.
+- `test.describe` scopes hooks and titles.
+- `test.fixme` keeps a gap visible.
+- `--list` shows what will run.
 
-**Remember:** Spend 1 hour organizing, save 100 hours maintaining. 🎯
+### Try it (10 minutes)
+
+1. Create two spec files in two feature folders, each with two tests, and tag one test `{ tag: '@smoke' }`.
+2. Run `npx playwright test --list` and read the output.
+3. Run `npx playwright test --grep @smoke` and `npx playwright test tests/<one-folder>`.
+4. Add `test.fixme` to one test and see it reported as skipped.
+
+**You see:** the list shows both folders, `--grep` runs only the tagged test, and the fixme test appears as skipped.
+
+## Project example
+
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): a Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps.
+
+**How I would set this up (standard practice):** feature folders under `tests/`, one spec per feature area, behaviour-style titles, `@smoke` and `@regression` tags, and CI running smoke on pull requests.
+
+TODO(verify): the real folder layout, naming and tag use in BASES_PLAYWRIGHT. The resume does not describe them. The old note's "at NielsenIQ" file tree, "5-10 tests per file", "new dev adds tests in 5 minutes" and "learnable in 1 hour" are not on the resume, so they were removed.
+TODO(practice-project): replace the standard-practice example with the real practice project.
+
+## Answer (say this)
+
+> I organise tests by feature, not by test type, so everything about login lives in one folder and a new person knows where to add a test. Pages, fixtures, helpers and data sit outside the tests folder. Titles describe behaviour, and I use tags such as smoke and regression, so CI can pick a subset with a grep instead of separate folders. I group related tests with `describe` and keep files readable, remembering that files are the unit of parallelism, so tiny files and giant files both cost something. The trade-off is discipline: an untagged test silently drops out of the smoke run.
+
+## Common interview Q&A
+
+### Q: How do you organise tests as the suite grows?
+
+Feature folders, with tags for cross-cutting sets like smoke. Not folders by positive or negative.
+
+### Q: How do you run only smoke tests?
+
+Tag them with `{ tag: '@smoke' }` and run `npx playwright test --grep @smoke`. You can skip some with `--grep-invert`.
+
+### Q: How do you name tests?
+
+A short behaviour sentence for the title, and a feature-style file name. The title is what shows in CI, so a failure should
+read clearly without opening the file.
+
+### Q: One file per scenario or one per feature?
+
+One per feature area or flow. Files are what workers run in parallel, so tiny files and giant files both have costs.
+
+### Q: Where do page objects, fixtures and data go?
+
+In their own folders next to `tests/`, so tests describe what to verify and the rest holds how.
+
+### Q: How do you track a known bug without losing the test?
+
+`test.fixme`, so it is reported as skipped and stays visible.
+
+### Q: How does Playwright find tests?
+
+It searches `testDir` for files matching `testMatch`, then collects the `test` calls in each.
+
+## Weak areas to watch
+
+- Folders by positive and negative tests.
+- One file per scenario, or one huge file per feature.
+- Untagged tests that drop out of the smoke run.
+- Titles that describe clicks instead of behaviour.
+- Mixing pages, fixtures and data into `tests/`.
+- Deleting skipped tests instead of using `fixme`.
+- Claiming exact file sizes or onboarding times from your project without a source.
+
+## Key takeaway
+
+> **Organise by feature, filter with tags, name by behaviour, and remember files are the unit of parallelism.**

@@ -65,8 +65,7 @@ tracker drifts, and nobody knows the real state. Showing you keep an honest cove
 > code I widen it on purpose. Alongside that I keep a coverage map: what's automated,
 > what's still manual, what's next. AI helps me keep that list current by comparing new
 > manual flows against the suite, so the automation backlog reflects reality instead of
-> drifting. The CI feedback loop went from 40 to 12 minutes partly because selection got
-> tighter — you run the right tests, not all of them."
+> drifting."
 
 ## Common interview Q&A
 

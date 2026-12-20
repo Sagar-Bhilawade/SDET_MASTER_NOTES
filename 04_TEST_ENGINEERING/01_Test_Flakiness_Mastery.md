@@ -139,7 +139,7 @@ Senior answer: *"I categorized the failures, found three distinct root causes, f
 **Baseline facts to use:**
 - **CIP_LEGACY (Selenium/Java):** 300+ scenarios. Replaced hard sleeps with Fluent Waits
   → flaky tests reduced to **under 2%**
-- **BASES_PLAYWRIGHT:** CI/CD feedback loop reduced **40 → 12 minutes**
+- **BASES_PLAYWRIGHT:** Playwright framework with CI-ready execution on Azure DevOps
 
 **How to tell the story:**
 

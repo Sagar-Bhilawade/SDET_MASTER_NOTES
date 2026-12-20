@@ -1,203 +1,254 @@
-# Playwright - Tooling & AI-Assisted Authoring
+# Tooling and AI-Assisted Productivity
 
-## What This Covers
+## What it is
 
-Playwright's built-in tooling — codegen, UI mode, trace viewer — and how to talk about AI-assisted test authoring without sounding like a buzzword generator.
+This note covers Playwright's built-in authoring and debugging tools (codegen, UI mode, the Inspector, the trace viewer) and how to talk about AI-assisted test work honestly. Codegen records actions into test code. UI mode is a local watch-and-debug window. The trace viewer replays a recorded run. AI assistance (for example GitHub Copilot Chat) drafts code that a human then reviews.
 
-That second part matters. AI in testing is a topic where candidates either oversell wildly or avoid it entirely, and both read badly.
+They solve slow authoring loops and slow debugging. They sit in the authoring phase (codegen, UI mode, AI drafts) and the failure-analysis phase (trace viewer).
 
----
+## Why it matters
 
-## Why It Matters (Interview Context)
+Two signals. **Tooling fluency:** do you know which tool fits which moment? **AI positioning:** this is asked more and more, and the answer that lands is specific and bounded.
 
-Two separate signals here:
+- **Weak answer:** "I use codegen to write tests" or "AI writes our tests."
+- **Strong SDET answer adds:** codegen is for discovery and its output is a draft; UI mode for authoring, trace viewer for failures that already happened; AI is useful for mechanical drafting, but a human decides what to assert and reviews every draft before it merges.
 
-**Tooling fluency** — do you know the tools exist and when each applies? UI mode in particular changed the authoring loop significantly and plenty of people still don't use it.
+## Topic breakdown
 
-**AI positioning** — this is increasingly asked, and the answer that lands is *specific and bounded*. Someone claiming "AI writes our tests" has either not tried it or isn't reviewing the output. Someone who can name exactly where it helps and where it doesn't sounds like an engineer who's actually used it.
+### How it works, in plain words
 
----
+Codegen opens a browser plus a recorder window; as you click and type, it writes Playwright code, choosing locators by preference (role, text, test id). UI mode runs the test runner inside a window: it lists your tests, runs them, and lets you click an action to see the page's DOM snapshot at that step, so you debug against what the page looked like. The trace viewer opens the same kind of recording (a `trace.zip`) from a run that has already happened, often on CI. AI assistants sit outside Playwright: you describe or paste something and get code back. The code is a proposal. Nothing about it is checked for being the right assertion until a person reads it.
 
-## Your 30-Second Interview Answer
+### Main subtopics, terms and exact wording
 
-> "Codegen is useful for discovering selectors and scaffolding a flow quickly, but I treat its output as a first draft — it produces brittle locators and no structure, so it gets refactored into page objects before it lands. UI mode is where I actually author now; the watch mode and time-travel debugging tighten the loop a lot. On AI assistance, I use it for the mechanical parts — boilerplate, converting a manual test case into a scaffold, generating test data variations. Where I don't rely on it is deciding what to assert, because that requires knowing what actually matters, and a wrong assertion that looks plausible is worse than no test."
-
----
-
-## Your 2-Minute Deep Answer
-
-> "Three built-in tools and then the AI question.
->
-> ---
->
-> **CODEGEN — `npx playwright codegen`**
->
-> Opens a browser, records your interactions, generates test code.
->
-> ```bash
-> npx playwright codegen https://staging.example.com
-> npx playwright codegen --load-storage=auth.json app.com   # already logged in
-> ```
->
-> **Where it's genuinely useful:** exploring an unfamiliar application and discovering what locators are available. It shows you whether an element has a usable role or test ID, which is faster than reading the DOM.
->
-> **Where it isn't:** generated code is a first draft, not a test. It produces locators that are often brittle, no page objects, no meaningful assertions, and a linear script with no structure. Committing codegen output directly is how suites end up full of CSS selectors.
->
-> So: use it to discover, then refactor into the framework. I'd never treat it as the authoring workflow.
->
-> ---
->
-> **UI MODE — `npx playwright test --ui`**
->
-> This is the significant one and it's underused.
->
-> ```bash
-> npx playwright test --ui
-> ```
->
-> What it gives you: watch mode that re-runs on file save, time-travel through each action with DOM snapshots, a live locator picker, and the network and console panels inline.
->
-> The practical effect is that the authoring loop goes from *edit → run → read failure → guess → repeat* to something much tighter, because you can see the DOM state at the exact step that failed and try locators against it interactively.
->
-> For debugging a test you're actively writing, this has largely replaced `--debug` for me.
->
-> ---
->
-> **TRACE VIEWER — `npx playwright show-trace`**
->
-> Covered in depth in the debugging notes. The distinction worth keeping clear:
->
-> - **UI mode** — for tests you're writing now, locally
-> - **Trace viewer** — for failures that already happened, usually in CI
->
-> Same underlying technology, different moment in the workflow.
->
-> ---
->
-> **AI-ASSISTED AUTHORING — the honest version**
->
-> Where it genuinely helps:
->
-> **Boilerplate and mechanical conversion.** Turning a written manual test case into a scaffolded test structure. Generating a page object skeleton from a list of elements. This is real time saved on work that requires no judgement.
->
-> **Test data variations.** Producing edge-case inputs — boundary values, unicode, unusual formats. Good at breadth, which is exactly what you want here.
->
-> **Explaining unfamiliar code.** Useful when picking up someone else's framework.
->
-> **Refactoring assistance.** Mechanical transformations across many files.
->
-> Where I don't rely on it:
->
-> **Deciding what to assert.** This is the one that matters. Knowing what's worth verifying requires understanding what actually breaks and what costs money when it does. Generated assertions tend toward the plausible-but-shallow — asserting an element is visible rather than asserting the behaviour is correct. And a weak assertion that looks reasonable is worse than no test, because it counts in coverage and catches nothing.
->
-> **Locator strategy.** Generated locators skew toward whatever's in the DOM rather than what's stable. Same failure mode as codegen.
->
-> **Anything I wouldn't review line by line.** If I'm not reading it closely enough to catch a subtly wrong assertion, I shouldn't be committing it.
->
-> ---
->
-> **How I'd summarize the position:**
->
-> AI is good at the parts of test writing that are mechanical, and test writing has more mechanical parts than people admit — boilerplate, structure, data variation. That's real productivity.
->
-> What it doesn't do is the part that makes a test valuable, which is deciding what's worth checking. That's a judgement call about risk, and it needs someone who knows the system and what failure costs.
->
-> The framing I'd use: it accelerates the typing, not the thinking. And on a team, the risk isn't that it writes bad tests — it's that it writes *plausible* ones fast enough that review quality slips. Which is an argument for stricter review, not for avoiding the tools."
-
----
-
-## Tool Reference
+#### The tools and when each fits
 
 | Tool | Command | When |
-|------|---------|------|
-| **Codegen** | `playwright codegen <url>` | Exploring an app, discovering locators |
-| **UI mode** | `playwright test --ui` | Authoring and local debugging |
-| **Debug** | `playwright test --debug` | Step-through with inspector |
-| **Trace viewer** | `playwright show-trace <zip>` | Post-hoc failures, usually CI |
-| **Headed** | `playwright test --headed` | Watching a run live |
+|---|---|---|
+| Codegen | `npx playwright codegen <url>` | Exploring an unfamiliar page, discovering locators |
+| UI mode | `npx playwright test --ui` | Writing and debugging tests locally, with watch mode |
+| Inspector / debug | `npx playwright test --debug` | Step through one test with the Inspector |
+| `page.pause()` | in test code | Stop at a point and inspect |
+| Trace viewer | `npx playwright show-trace <zip>` | Failures that already happened, usually CI |
+| Headed | `npx playwright test --headed` | Watch the run in a visible browser |
 
----
+[docs: codegen] [docs: test-ui-mode] [docs: debug] [docs: trace-viewer]
 
-## Your Real Project Example (NielsenIQ)
+#### Codegen options worth knowing
 
-**How to frame it:**
+| Option | Effect |
+|---|---|
+| `--target` | Output language/framework (for example `javascript`, `python`) |
+| `-o file` / `--output` | Save the generated code to a file |
+| `--save-storage=auth.json` | Save cookies and local storage when you finish |
+| `--load-storage=auth.json` | Start already logged in |
+| `--device="iPhone 13"` | Emulate a device |
+| `--viewport-size=800,600` | Set a viewport size |
 
-> "On tooling, UI mode changed how I author. The watch mode plus being able to time-travel to the exact step that failed and try locators interactively against that DOM state makes the loop much tighter than edit-run-guess.
->
-> Codegen I use for discovery rather than authoring — it's a fast way to find out whether an element has a usable role or test ID on an unfamiliar screen. But its output is a first draft: brittle locators, no page objects, no real assertions. It gets refactored before anything lands.
->
-> On AI assistance, my position is that it's good at the mechanical parts and there are more of those than people admit. Converting a written manual test case into a scaffold, generating a page object skeleton, producing edge-case data variations — that's real time saved on work that needs no judgement.
->
-> Where I wouldn't lean on it is deciding what to assert, because that's a risk judgement that needs someone who knows what actually breaks and what it costs. Generated assertions tend toward plausible-but-shallow — checking something is visible rather than checking the behaviour is right. And that's the exact failure mode I care most about, because a weak assertion counts in coverage and catches nothing.
->
-> So the way I'd put it: it accelerates the typing, not the thinking. The risk on a team isn't bad tests, it's plausible ones arriving fast enough that review quality slips — which argues for tighter review rather than avoiding the tools."
+TODO(verify): confirm each flag with `npx playwright codegen --help` for the installed version.
 
----
+#### UI mode features
 
-## Common Interview Questions & Answers
+Watch mode (re-run on save), a test list with filters, a timeline, action list with before/after DOM snapshots, a locator picker, and network, console and source panels. [docs: test-ui-mode]
 
-### Q1: "Do you use codegen?"
+#### What AI assistance is, in this note
 
-**A:** "For discovery, not authoring. It's a fast way to find out what locators an unfamiliar screen actually offers — whether things have usable roles or test IDs. But the output is a first draft: brittle selectors, no structure, no meaningful assertions. It gets refactored into page objects before it lands. Committing codegen output directly is how a suite ends up full of CSS selectors."
+- A drafting aid: boilerplate, scaffolding a test from a written manual case, page-object skeletons, data variations, explaining unfamiliar code, mechanical refactors.
+- Not a decision-maker: what to assert, which locator strategy, whether a test is worth having.
+- Resume wording (the only claim to make): GitHub Copilot Chat with CLI-driven workflows to speed up test design, script generation and maintenance by 30%; the skills line says "Playwright CLI workflows for test drafting, locator refinement, and maintenance."
 
-### Q2: "How do you use AI in your testing work?"
+### When to use it, when not, trade-offs
 
-**A:** "For the mechanical parts — scaffolding a test from a written manual case, generating page object skeletons, producing edge-case data variations. That's genuine time saved on work requiring no judgement. Where I don't rely on it is deciding what to assert, because that's a risk judgement, and generated assertions skew toward plausible-but-shallow. A weak assertion that looks reasonable is worse than no test."
+**Use:** codegen to find out what locators a screen offers; UI mode while writing a test; the trace viewer for a CI failure; AI for mechanical drafting that you will review.
 
-### Q3: "Could AI replace manual test writing?"
+**Do not:** commit codegen output as it is (CSS-heavy locators, linear script, no meaningful assertions); use the trace viewer as the authoring loop; accept AI-generated assertions or locators without reading them.
 
-**A:** "It replaces a meaningful share of the typing, not the thinking. The valuable part of a test is deciding what's worth verifying, which requires knowing what breaks and what failure costs — that's contextual judgement about risk. What I'd actually flag as the team risk isn't that AI writes bad tests; it's that it writes plausible ones quickly enough that review quality slips. That's an argument for stricter review, not for avoiding it."
+**Trade-offs:**
+- Codegen is fast but gives a draft with no structure; refactoring it costs time.
+- UI mode needs a local display; on CI you use the trace viewer instead.
+- AI speeds up typing, but plausible-looking output can lower review quality. The control is stricter review, not avoiding the tools.
+- A weak assertion that looks reasonable counts as coverage and catches nothing.
 
-### Q4: "What's UI mode and why use it?"
+### Worked examples and exact surface to remember
 
-**A:** "Watch mode with time-travel debugging. It re-runs on save, lets you step through actions with DOM snapshots at each point, and has an interactive locator picker plus network and console panels. The practical benefit is a much tighter authoring loop — instead of edit, run, read a failure, guess, you can see the DOM at the failing step and try locators against it directly."
+**1. Discover locators with codegen and keep a login.**
 
-### Q5: "UI mode or trace viewer?"
+```bash
+npx playwright codegen https://example.com
+npx playwright codegen --load-storage=auth.json https://example.com
+```
 
-**A:** "Different moments. UI mode for tests I'm writing right now, locally. Trace viewer for failures that already happened, usually in CI, where I download the artifact and replay it. Same underlying technology, different point in the workflow."
+**Does:** opens a browser and recorder; the second command starts from a saved login state [docs: codegen]. **You see:** a recorder window that adds code lines as you click, preferring role-based locators.
 
----
+**2. A codegen-style draft, refactored.**
 
-## Weak Areas to Watch
+```typescript
+// draft (what codegen tends to give)
+await page.goto('https://example.com/login');
+await page.getByLabel('Email').fill('user@example.com');
+await page.getByRole('button', { name: 'Sign in' }).click();
 
-❌ **Don't oversell AI**
-→ "AI writes our tests" reads as either untried or unreviewed.
+// refactored: assertion added, data from a fixture or env, steps in a page object
+await loginPage.signIn(user.email, user.password);
+await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+```
 
-❌ **Don't dismiss it either**
-→ Refusing to engage reads as incurious. Name where it helps.
+**Does:** shows the step from recorded draft to a framework test with a real check of the outcome. **You see:** the draft passes without proving anything; the refactored test fails if the dashboard does not load. TODO(verify): the second half is an illustration with a hypothetical `loginPage` object, not project code.
 
-❌ **Don't present codegen output as production-ready**
-→ It's a draft. Saying so is the signal you've used it.
+**3. Run UI mode and the debugger.**
 
-❌ **Don't skip UI mode**
-→ Plenty of people still don't know it exists.
+```bash
+npx playwright test --ui
+npx playwright test tests/login.spec.ts --debug
+```
 
----
+**Does:** opens UI mode, or opens one test in the Playwright Inspector in headed mode [docs: test-ui-mode] [docs: debug]. **You see:** a window with the test list and snapshots, or the Inspector stepping through actions.
 
-## Key Takeaway for Interview
+**4. Pause inside a test.**
 
-On tooling: know the difference between authoring tools and post-hoc debugging tools.
+```typescript
+test('inspect a step', async ({ page }) => {
+  await page.goto('https://example.com');
+  await page.pause();
+});
+```
 
-On AI, the framing that lands because it's specific and bounded:
+**Does:** stops the run at that line and opens the Inspector when the test runs headed [docs: debug]. **You see:** the Inspector with Resume/Step controls and a locator picker.
 
-> **"It accelerates the typing, not the thinking. It's genuinely good at boilerplate, scaffolding, and data variation. What it doesn't do is decide what's worth asserting, because that's a risk judgement about what actually breaks."**
+**5. Replay a failure from CI.**
 
-And the risk observation that shows you've thought past the obvious:
+```bash
+npx playwright show-trace trace.zip
+```
 
-> **"The team risk isn't that AI writes bad tests — it's that it writes plausible ones fast enough that review quality slips. That's an argument for tighter review, not for avoiding the tools."**
+**Does:** opens the trace viewer on a downloaded trace [docs: trace-viewer]. **You see:** a timeline, DOM snapshots per action, network and console panels.
 
----
+### Broken -> fixed
 
-## Checklist
+**Trap: committing recorded output, and trusting a plausible AI assertion.**
 
-✅ Codegen used for discovery, output always refactored
-✅ UI mode as the primary local authoring loop
-✅ Trace viewer for CI failures
-✅ AI used for boilerplate, scaffolding, data variation
-✅ Assertion decisions kept human
-✅ All generated code reviewed line by line
-✅ Position stated as specific and bounded, not evangelical
+```typescript
+// broken: recorded locator is positional, assertion proves nothing about behaviour
+await page.locator('div:nth-child(3) > button').click();
+await expect(page.locator('.toast')).toBeVisible();
+```
 
----
+**Does:** clicks whatever sits in the third position and checks only that a toast appeared. **You see:** it passes even if the wrong record was saved, and breaks when the layout changes.
 
-**Remember:** The valuable part of a test is knowing what's worth checking. That part is still yours. 🎯
+**Fixed:**
+
+```typescript
+await page.getByRole('button', { name: 'Save order' }).click();
+await expect(page.getByRole('status')).toHaveText('Order saved');
+await expect(page.getByRole('row', { name: orderName })).toBeVisible();
+```
+
+**Does:** uses a role-based locator and asserts the message and the resulting row. **You see:** the test fails when the order is not saved, not only when a toast is missing.
+
+### Commands to run
+
+```bash
+npx playwright codegen https://example.com
+npx playwright test --ui
+npx playwright test --headed
+npx playwright test tests/login.spec.ts --debug
+npx playwright show-trace trace.zip
+npx playwright test --trace on
+npx playwright show-report
+```
+
+**Does:** record, author, watch, debug, replay and report [docs: test-cli]. **You see:** a recorder, UI mode window, visible browser, Inspector, trace viewer or HTML report respectively.
+
+### Manual angle
+
+A manual test case written in steps and expected results is the best prompt for an AI draft and the best checklist for reviewing it: each expected result should map to an assertion. Exploratory sessions can use codegen to discover what is on screen, then become designed tests.
+
+### Automation angle
+
+Automate with tools: use codegen and UI mode to draft and debug, the trace viewer for CI failures. Keep human: what to assert, locator strategy, and review of every AI draft. Best level: authoring tools are local; the review gate is a pull request. Honest framing for AI: review gates for AI-assisted drafts (which is how the resume describes this project's work), not autonomous agents. TODO(verify): do not claim self-healing selectors or a planner/generator/healer agent setup; that was not run in production.
+
+### Checklist
+
+- Codegen for discovery only; output is refactored.
+- UI mode as the local authoring loop; `--debug` for stepping.
+- Trace viewer for failures that already happened.
+- AI used for mechanical drafting, with a review gate.
+- Assertions decided by a person.
+- No secrets or internal data pasted into any AI tool.
+- AI claim limited to what the resume says.
+
+### Quick revision points
+
+- Codegen: discover, then refactor.
+- UI mode: now, locally. Trace viewer: after, usually CI.
+- `--debug` and `page.pause()` open the Inspector.
+- AI accelerates typing, not deciding what to assert.
+- Risk on a team: plausible drafts lowering review quality.
+- Resume: Copilot Chat with CLI-driven workflows, 30% gain.
+
+### Try it (10 minutes)
+
+1. Run `npx playwright codegen` on a demo site and record a search or login flow.
+2. Paste the output into a spec; replace one weak locator and add one real assertion.
+3. Run `npx playwright test --ui`; click an action and look at the DOM snapshot.
+4. Run with `--trace on`, then `npx playwright show-trace` on the trace file.
+
+**You see:** the recorder adding lines, UI mode showing snapshots, and the trace viewer showing the same run after the fact; confirm and report anything that does not match.
+
+## Project example
+
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): a Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps.
+
+**REAL (resume, AI line):** GitHub Copilot Chat with CLI-driven workflows to speed up test design, script generation and maintenance by 30%. Positioning from the resume: Playwright CLI workflows for test drafting, locator refinement and maintenance. Framing: AI drafts go through review gates.
+
+**How I would set this up (standard practice):** codegen to explore a screen, a draft from Copilot Chat or a CLI workflow, then a pull request where a reviewer checks each locator and each assertion against the manual test case before it merges; UI mode for local debugging; the trace viewer for CI failures.
+
+TODO(verify): the resume does not say how the 30% was measured, which Playwright CLI commands the workflow used. Removed from the old note: "at NielsenIQ" framing and the claim that UI mode "has largely replaced" the debugger for the author. Never claim self-healing selectors or a planner/generator/healer agent setup.
+TODO(practice-project): replace the standard-practice example with the real practice project.
+
+## Answer (say this)
+
+> Playwright gives me codegen, UI mode and the trace viewer, and I use each at a different moment: codegen to discover locators, UI mode to author and debug locally, and the trace viewer to replay a failure that already happened. I treat AI the same way, as a drafting aid behind review gates. My resume describes GitHub Copilot Chat with CLI-driven workflows for test design, script generation and maintenance, with a 30 percent gain. The AI drafts the typing; I decide what to assert, and every draft is reviewed before it merges, because a plausible but shallow assertion is worse than no test.
+
+## Common interview Q&A
+
+### Q: Do you use codegen?
+
+For discovery, not authoring. It shows what locators a screen offers. The output is a draft with no structure and weak assertions, so it is refactored before it lands.
+
+### Q: How do you use AI in your testing work?
+
+GitHub Copilot Chat with CLI-driven workflows for test design, script generation and maintenance, as on my resume. Drafts go through review gates. I decide what to assert.
+
+### Q: Could AI replace writing tests by hand?
+
+It replaces part of the typing, not the thinking. Deciding what is worth checking is a risk judgement. The team risk is plausible drafts arriving fast enough that review slips, which argues for tighter review.
+
+### Q: What is UI mode and why use it?
+
+A local window with watch mode, a test list, action snapshots, a locator picker and network and console panels. It tightens the loop from edit-run-guess to seeing the DOM at the failing step.
+
+### Q: UI mode or trace viewer?
+
+UI mode for tests being written now, locally. Trace viewer for a run that already happened, usually downloaded from CI.
+
+### Q: Did you build self-healing tests or an AI agent framework?
+
+No. What I used is Copilot Chat with CLI-driven workflows to draft and maintain tests, with human review. I do not claim self-healing selectors or agent pipelines.
+
+### Q: How do you stop AI-written tests going wrong?
+
+Review gates: every draft is read against the manual test case, each expected result needs a real assertion, locators must be role- or test-id based, and nothing sensitive is pasted into the tool.
+
+## Weak areas to watch
+
+- "AI writes our tests": reads as untried or unreviewed.
+- Dismissing AI entirely: reads as incurious.
+- Calling codegen output production-ready.
+- Claiming self-healing or an agent architecture; that is overclaiming.
+- Inventing how the 30% was measured.
+- Pasting internal or customer data into an AI tool.
+
+## Key takeaway
+
+> **Codegen discovers, UI mode authors, the trace viewer replays; AI speeds the typing but a person decides what to assert, and every draft goes through review.**

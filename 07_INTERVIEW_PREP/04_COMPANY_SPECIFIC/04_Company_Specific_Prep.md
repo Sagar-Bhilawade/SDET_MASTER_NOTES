@@ -74,7 +74,7 @@ Run this before any scheduled interview. Five inputs, one output.
 Your two-track story is an asset because you can aim it. Read the company, then pick the lead.
 
 **Modern product company / greenfield / TS shop** → Lead Playwright hard.
-> Framework ownership, CI 40→12, UI+API in one framework, AI-assisted workflows. Selenium is your "range" mention, not your lead.
+> Framework ownership, CI, UI+API in one framework, AI-assisted workflows. Selenium is your "range" mention, not your lead.
 
 **Enterprise / services / Java shop / mature suite** → Lead Selenium + Java depth.
 > ThreadLocal parallel stability, flakiness under 2%, RestAssured, SQL/DB validation, Jenkins. Playwright becomes "and I've also moved a team to modern tooling" — which is *exactly* what a legacy shop modernizing wants to hear.
@@ -93,7 +93,7 @@ Asking good questions is half the fit signal. Prepare 3-4 per company; ask 2-3. 
 - "What does the test suite's health look like today — flakiness, CI time, coverage? What's the biggest pain point?" *(You're the person who fixes exactly this.)*
 - "Is this role owning an existing framework or building/migrating one? What state is it in?"
 - "How do QA and dev split responsibility for test IDs and testability?" *(Signals your influence-without-authority experience.)*
-- "What's the CI/CD setup, and how long is the feedback loop today?" *(Your 40→12 story is right there.)*
+- "What's the CI/CD setup, and how long is the feedback loop today?"
 
 **Avoid:** questions answered on their careers page, salary/leave in a technical round (save for HR), or anything that reads as "what's in it for me" before you've shown value.
 

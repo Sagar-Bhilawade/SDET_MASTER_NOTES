@@ -1,347 +1,264 @@
-# Playwright - Authentication & Storage State: Reusing Login Sessions
+# Authentication and Storage State
 
-## What is Storage State?
+## What it is
 
-Storage state is the authenticated session (cookies, localStorage, sessionStorage) saved to disk. Instead of logging in before every test, load the saved session - 10x faster.
+Storage state is a JSON snapshot of a browser context's cookies and `localStorage`, saved to a file. Authentication
+reuse means logging in once, saving that snapshot, and starting every test with it already loaded, so the tests begin
+logged in without repeating the login steps.
 
-Basic flow:
-```
-1. Setup project: Log in once, save storage state to file
-2. Main projects: Load storage state, tests start already logged in
-```
+It solves slow, flaky and repeated logins. It sits between the framework setup (a setup project or fixture) and the
+tests, and it is one of the most common Playwright framework topics.
 
----
+## Why it matters
 
-## Why It Matters (Interview Context)
+Auth handling shows whether you can make a suite fast and stable. A login through the UI before every test costs time on
+every test and adds one more thing that can fail.
 
-Interviewers ask about storage state because:
-1. **Shows CI/CD thinking** (tests need to be fast)
-2. **Demonstrates scalability** (login 300 times vs login once)
-3. **Explains architectural patterns** (separation of concerns)
+- **Weak answer:** "I log in at the start of each test."
+- **Strong SDET answer adds:** a setup project that logs in once and saves state, how projects load it with `storageState`, one file per role, keeping the file out of git, how to test the login page itself, and what to do when a session expires or tests change the account.
 
-Storage state is THE pattern for fast, maintainable test suites.
+## Topic breakdown
 
----
+### How it works, in plain words
 
-## Your 30-Second Interview Answer
+A browser stays logged in because of cookies and local storage. Playwright can read those out of a context after a
+login (`context.storageState({ path })`) and put them back into a fresh context (the `storageState` option). So you
+log in once in a **setup** test, save the file, and tell the real tests to start from it. Each test still gets its own
+fresh browser context, so tests stay isolated, but each context begins with the saved session. The setup test runs first
+because the project that needs it declares a `dependencies` link to the setup project.
 
-> "At NielsenIQ, we log in once during a setup project, save the authenticated session to storage state, and every test loads it. Instead of paying a few seconds of login per test across the whole suite, we pay it once and each test loads the session in milliseconds. The storage state file holds cookies and localStorage, wired in through the config so it's automatic."
+### Main subtopics, terms and exact wording
 
----
+#### Pieces of the pattern
 
-## Your 2-Minute Deep Answer
+| Piece | Role |
+|---|---|
+| Setup project | A project whose only job is to log in and save state; matched by `testMatch` |
+| `dependencies: ['setup']` | Makes the main project wait for the setup project to pass |
+| `use: { storageState: 'path' }` | Starts every test context with the saved session |
+| `context.storageState({ path })` | Writes cookies and local storage to a file |
+| `request.storageState({ path })` | Does the same after an API login (no browser) |
+| State file | Secret: contains session cookies |
 
-> "Storage state is how you avoid login duplication.
->
-> **The Problem Without Storage State:**
->
-> ```typescript
-> // ❌ Every test logs in (300 tests × 1 second login = 300 seconds wasted)
-> test('User creates project', async ({ page }) => {
->   await login(page, 'user@example.com', 'password');  // 1 second
->   await page.goto('/dashboard');
->   await page.getByRole('button', { name: 'Create' }).click();
->   // ... test logic
-> });
->
-> test('User edits project', async ({ page }) => {
->   await login(page, 'user@example.com', 'password');  // 1 second (duplicated!)
->   await page.goto('/dashboard');
->   // ... test logic
-> });
->
-> // 300 tests × 1 second login = 5 minutes wasted on redundant logins!
-> ```
->
-> **The Solution: Storage State**
->
-> **Step 1: Setup Project (Once)**
-> ```typescript
-> // playwright.config.ts
-> export default defineConfig({
->   projects: [
->     {
->       name: 'setup',
->       testMatch: /auth\\.setup\\.ts/,
->     },
->     {
->       name: 'chromium',
->       use: {
->         storageState: 'auth.json',  // Load saved session
->       },
->       dependencies: ['setup'],  // Run setup first
->     },
->   ],
-> });
-> ```
->
-> **Step 2: Setup Test (Runs Once)**
-> ```typescript
-> // tests/auth.setup.ts
-> import { test as setup } from '@playwright/test';
->
-> setup('Authenticate user', async ({ page, context }) => {
->   // Navigate to app
->   await page.goto('http://localhost:3000');
->
->   // Fill login form
->   await page.getByTestId('email').fill('user@example.com');
->   await page.getByTestId('password').fill('password123');
->   await page.getByRole('button', { name: 'Login' }).click();
->
->   // Wait for redirect to dashboard
->   await page.waitForURL('**/dashboard');
->
->   // Save authenticated session to file
->   await context.storageState({ path: 'auth.json' });
-> });
-> ```
->
-> **Step 3: Use in Fixtures**
-> ```typescript
-> // fixtures/auth.fixture.ts
-> export const authenticatedUser = base.extend({
->   page: async ({ page }, use) => {
->     // Storage state already loaded (from config)
->     // Page already has cookies/localStorage from login
->     // No additional login needed!
->     await use(page);
->   },
-> });
-> ```
->
-> **Step 4: Tests Use It**
-> ```typescript
-> // tests/dashboard/dashboard.spec.ts
-> test('User creates project', async ({ page }) => {
->   // Already logged in! (storage state loaded)
->   await page.goto('/dashboard');
->   await page.getByRole('button', { name: 'Create' }).click();
->   // ... test logic
-> });
->
-> test('User edits project', async ({ page }) => {
->   // Already logged in! (storage state loaded)
->   await page.goto('/dashboard');
->   // ... test logic
-> });
->
-> // Result: No login duplication, 300 tests run fast!
-> ```
->
-> **What Gets Saved in Storage State?**
->
-> ```json
-> // auth.json (saved automatically)
-> {
->   \"cookies\": [
->     {
->       \"name\": \"sessionId\",
->       \"value\": \"abc123...\",
->       \"domain\": \"localhost\",
->       \"path\": \"/\",
->       \"httpOnly\": true
->     }
->   ],
->   \"origins\": [
->     {
->       \"origin\": \"http://localhost:3000\",
->       \"localStorage\": [
->         {
->           \"name\": \"theme\",
->           \"value\": \"dark\"
->         }
->       ],
->       \"sessionStorage\": []
->     }
->   ]
-> }
-> ```
->
-> **At NielsenIQ:**
-> ```typescript
-> // playwright.config.ts
-> export default defineConfig({
->   projects: [
->     {
->       name: 'setup',
->       testMatch: /auth\\.setup\\.ts/,
->     },
->     {
->       name: 'chromium',
->       use: {
->         storageState: '.auth/chromium.json',  // Separate per browser
->       },
->       dependencies: ['setup'],
->     },
->     {
->       name: 'firefox',
->       use: {
->         storageState: '.auth/firefox.json',
->       },
->       dependencies: ['setup'],
->     },
->   ],
-> });
->
-> // tests/auth.setup.ts
-> setup('Authenticate', async ({ page, context }) => {
->   await page.goto(BASE_URL);
->   const login = new LoginPage(page);
->   await login.login('sdet@example.com', 'password123');
->   await page.waitForURL('/dashboard');
->   await context.storageState({ path: '.auth/chromium.json' });
-> });
-> ```
->
-> **Result:**
-> - ✅ Login once per browser (not per test)
-> - ✅ 300 tests load session in 30 ms (vs 1000 ms login)
-> - ✅ Test execution 30x faster
-> - ✅ Reliable (no login flakiness)
-> - ✅ Clean (each test file doesn't have login code)"
+#### What is saved
 
----
+| Saved | Not saved by default |
+|---|---|
+| Cookies | `sessionStorage` (handle with an init script if the app needs it) |
+| `localStorage` per origin | Anything created after the snapshot |
+| IndexedDB (only with `indexedDB: true` in newer versions) | Server-side session changes |
 
-## Storage State Architecture
+#### Choices for several users or roles
 
-```
-Project Setup (Runs First)
-│
-├── tests/auth.setup.ts
-│   ├── Navigate to app
-│   ├── Login (email + password)
-│   ├── Wait for redirect
-│   └── Save storage state → .auth/chromium.json
-│
-Main Projects (Run After)
-│
-├── tests/dashboard/
-│   ├── Load .auth/chromium.json (cookies + localStorage)
-│   ├── Already authenticated
-│   └── Tests start at /dashboard
-│
-└── tests/payments/
-    ├── Load .auth/chromium.json
-    ├── Already authenticated
-    └── Tests start at /payments
-```
+| Need | Approach |
+|---|---|
+| Different roles | One state file per role, each loaded by a project or `test.use` |
+| Test the login page | Override state to empty for that test |
+| Tests that change the account | One account per worker, or API-created users per test |
+| Session expires mid-run | Setup runs again each run; use shorter tests or re-auth in a fixture |
 
----
+### When to use it, when not, trade-offs
 
-## Your Real Project Example (NielsenIQ)
+**Use:** any suite where most tests need a logged-in user.
 
-**playwright.config.ts:**
+**Do not:** reuse one shared account for tests that change that account's data in parallel, and do not commit the state file.
+
+**Trade-offs:**
+- Reusing state is fast, but if tests modify the shared account they can interfere with each other.
+- It does not test the login flow itself; keep a few separate login tests.
+- State can go stale (expired token), so it is regenerated each run, not kept for weeks.
+
+### Worked examples and exact surface to remember
+
+**1. The setup test.**
+
 ```typescript
-export default defineConfig({
-  projects: [
-    {
-      name: 'setup auth',
-      testMatch: /auth\.setup\.ts/,
-    },
-    {
-      name: 'chromium',
-      use: {
-        baseURL: 'http://localhost:3000',
-        storageState: '.auth/chromium.json',
-      },
-      dependencies: ['setup auth'],
-    },
-  ],
-});
-```
+// tests/auth.setup.ts
+import { test as setup, expect } from '@playwright/test';
+import path from 'path';
 
-**tests/auth.setup.ts:**
-```typescript
-import { test as setup } from '@playwright/test';
+const authFile = path.join(__dirname, '../playwright/.auth/user.json');
 
-setup('Authenticate user', async ({ page, context }) => {
+setup('authenticate', async ({ page }) => {
   await page.goto('/login');
-  
-  const login = new LoginPage(page);
-  await login.login('sdet@example.com', 'password123');
-  
-  await page.waitForURL('/dashboard');
-  
-  // Save session
-  await context.storageState({ path: '.auth/chromium.json' });
+  await page.getByLabel('Email').fill(process.env.TEST_USER_EMAIL!);
+  await page.getByLabel('Password').fill(process.env.TEST_USER_PASSWORD!);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page).toHaveURL(/dashboard/);
+  await page.context().storageState({ path: authFile });
 });
 ```
 
-**Tests automatically loaded with session:**
+**Does:** logs in through the UI once and writes the session to `playwright/.auth/user.json` [docs: auth]. **You see:** the JSON file appears with `cookies` and `origins` entries after the setup test passes. Credentials come from environment variables, never from the test file.
+
+**2. The config that wires it up.**
+
 ```typescript
-test('User creates project', async ({ page }) => {
-  // Already logged in!
-  await page.goto('/dashboard');
-  await expect(page.getByText('Welcome, SDET')).toBeVisible();
+// playwright.config.ts
+projects: [
+  { name: 'setup', testMatch: /auth\.setup\.ts/ },
+  {
+    name: 'chromium',
+    use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/user.json' },
+    dependencies: ['setup'],
+  },
+],
+```
+
+**Does:** runs `setup` first and loads its file into every chromium test [docs: auth]. **You see:** the `setup` test runs before everything else, and the other tests open already logged in.
+
+**3. Keep the file out of git.**
+
+```
+# .gitignore
+playwright/.auth/
+```
+
+**Does:** stops the session file from being committed. **You see:** `git status` does not list the state file.
+
+**4. One role per file, and a test without login.**
+
+```typescript
+// a test file that needs the admin role
+test.use({ storageState: 'playwright/.auth/admin.json' });
+
+// a test file that must start logged out
+test.use({ storageState: { cookies: [], origins: [] } });
+```
+
+**Does:** overrides the project's state for one file; the second form starts with an empty session [docs: auth]. **You see:** the admin file opens as admin, and the logged-out file lands on the login page.
+
+**5. Logging in by API instead of the UI.**
+
+```typescript
+setup('authenticate via API', async ({ request }) => {
+  await request.post('/api/login', {
+    data: { email: process.env.TEST_USER_EMAIL, password: process.env.TEST_USER_PASSWORD },
+  });
+  await request.storageState({ path: 'playwright/.auth/user.json' });
 });
 ```
 
-**Result:** whole suite, one login.
+**Does:** logs in with an API call and saves the cookies [docs: auth]. **You see:** a faster setup that does not open a browser.
 
----
+### Broken -> fixed
 
-## Common Interview Questions & Answers
+**Trap: one state file path for every browser project.**
 
-### Q1: "What if storage state expires?"
+```typescript
+// setup always saves '.auth/chromium.json', but the firefox project loads '.auth/firefox.json'
+```
 
-**A:** "Setup project re-runs before tests. If session expired, login generates new one, saves new storage state. Tests always use fresh session."
+**Does:** the file the project loads is never created. **You see:** firefox tests fail with a missing file error or start logged out.
 
-### Q2: "How do you handle different user roles?"
+**Fixed:** save and load the same file. With one setup project and one file, load it from every browser project; with a file per browser or role, have the setup create each one.
 
-**A:** "Multiple storage state files. login-admin.json, login-user.json. Different projects load different states. Or setup multiple users, save multiple files."
+**Second trap: logging in before every test "to be safe".** It adds time and a failure point to every test. Log in once in setup, and keep only a few dedicated tests for the login page.
 
-### Q3: "What if you need to test logout?"
+### Commands to run
 
-**A:** "Logout tests use a separate context without storage state loaded. They test the logout flow independently. Main tests use authenticated state."
+```bash
+npx playwright test                         # setup runs first, then the dependent project
+npx playwright test --project=setup         # run only the setup project
+npx playwright test --project=chromium      # also runs setup, because of dependencies
+npx playwright codegen --save-storage=auth.json   # record a login and save its state
+npx playwright codegen --load-storage=auth.json   # start recording already logged in
+```
 
-### Q4: "Does storage state work across browsers?"
+**Does:** run setup alone or with the tests, and use codegen to create or reuse a state file [docs: codegen]. **You see:** the state file is created or refreshed on each full run.
 
-**A:** "Partially. Cookies transfer, but browser-specific storage might not. Best practice: separate storage state files per browser (.auth/chromium.json, .auth/firefox.json)."
+### Manual angle
 
-### Q5: "How often should you regenerate storage state?"
+A manual tester logs in once, then works through many cases in the same session, and logs out only to test login or
+logout. Storage state gives automated tests the same "already logged in" starting point.
 
-**A:** "It regenerates before every test run (setup project runs first). Session lifetime is usually days/weeks, so one regeneration per CI run is fine."
+### Automation angle
 
----
+Log in through the API where possible, because it is faster and avoids the UI. Keep a few UI tests for login, logout and
+error messages. Best level: auth setup in a setup project, role files for permissions tests, API-created data for tests
+that change the account.
 
-## What You Should Be Ready to Explain
+### Checklist
 
-✅ Why storage state eliminates login duplication  
-✅ Setup project pattern (runs once)  
-✅ How tests load storage state from config  
-✅ What gets saved (cookies, localStorage)  
-✅ Multiple storage states (different users)  
-✅ Your implementation at NielsenIQ (whole suite, one login)  
+- A setup project and `dependencies` in the config.
+- The state file path in `.gitignore`.
+- Credentials from environment variables, never in code.
+- One state file per role.
+- Separate tests for login and logout.
+- A plan for sessions that expire or accounts that tests change.
 
----
+### Quick revision points
 
-## Weak Areas to Watch
+- Log in once, save `storageState`, load it per project.
+- `dependencies` makes setup run first.
+- The state file holds secrets: gitignore it.
+- Override with `test.use({ storageState: ... })`.
+- `sessionStorage` is not saved by default.
+- Keep UI tests for the login page itself.
 
-❌ **Don't login:** In every test  
-→ **Reality:** Use storage state for speed
+### Try it (10 minutes)
 
-❌ **Don't hardcode:** Login credentials  
-→ **Reality:** Use environment variables
+1. Pick any demo site with a login. Write `auth.setup.ts` that logs in and saves `playwright/.auth/user.json`.
+2. Add the `setup` project and `dependencies` to the config.
+3. Write one test that opens a page which needs login, and check it starts logged in.
+4. Add `playwright/.auth/` to `.gitignore`, then run `git status`.
 
-❌ **Don't share:** One storage state across browsers  
-→ **Reality:** Separate files per browser
+**You see:** the state file after the run, a test that starts logged in, and no state file in `git status`.
 
-❌ **Don't forget:** Setup project in config  
-→ **Reality:** Config dependencies ensure setup runs first
+## Project example
 
----
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): a Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps.
 
-## Key Takeaway for Interview
+**How I would set this up (standard practice):** a setup project that logs in by API, a state file per role, the file in `.gitignore`, credentials from pipeline secrets, and a few UI tests for login itself.
 
-Storage state is how enterprise test suites stay fast. Without it, login duplication kills performance at scale.
+TODO(verify): whether BASES_PLAYWRIGHT uses storage state, and how. The resume mentions API-assisted setup and reusable fixtures, not storage state. The old note said "at NielsenIQ the whole suite uses one login", "300 tests load the session in 30 ms" and "30x faster"; none are on the resume, so they were removed.
+TODO(verify): whether `sessionStorage` and `indexedDB` handling in storage state matches your Playwright version.
+TODO(practice-project): replace the standard-practice example with the real practice project.
 
-Your storage state strategy shows if you think about test efficiency, not just test correctness.
+## Answer (say this)
 
-**At NielsenIQ:** Login once per 300 tests. That's engineering thinking.
+> I log in once in a setup project and save the browser's storage state, so every test starts already authenticated. The main project depends on the setup project and loads the file through the `storageState` option, and each test still gets its own fresh context. I use one file per role, keep the file out of git, take credentials from environment variables, and log in by API where I can. I keep a few separate UI tests for login itself. The trade-off is shared accounts: tests that change the account need their own user, or they can interfere with each other.
 
-**Your competitive edge:** You optimize for scale, not just features. ✨
+## Common interview Q&A
 
----
+### Q: What does storage state contain?
 
-**Remember:** Login once, test 300 times. 🎯
+Cookies and `localStorage` per origin. `sessionStorage` is not saved by default.
+
+### Q: How do you handle several roles?
+
+One state file per role, loaded per project or with `test.use({ storageState })`.
+
+### Q: How do you test the login page when state is loaded everywhere?
+
+Override the state for those tests with an empty one, `{ cookies: [], origins: [] }`.
+
+### Q: What if the session expires?
+
+The setup project runs at the start of each run and writes a fresh file, so the state matches the current run. For very long runs,
+re-authenticate in a fixture.
+
+### Q: Should the state file be committed?
+
+No. It holds session cookies. Put it in `.gitignore` and generate it on each run.
+
+### Q: What if tests change the shared account?
+
+Give each parallel worker its own account, or create a user through the API for each test, so tests do not interfere.
+
+### Q: Why log in by API in setup?
+
+It is faster than the UI, needs no browser, and does not add UI flakiness to every run. The UI login is still tested by its own tests.
+
+## Weak areas to watch
+
+- Logging in through the UI in every test.
+- Committing the state file or credentials.
+- Saving state under one name and loading another.
+- Using one shared account for tests that change its data in parallel.
+- Having no UI test left for login and logout.
+- Quoting exact speed-ups from your project that you cannot show.
+
+## Key takeaway
+
+> **Log in once in a setup project, save `storageState`, let the main project load it per role, and keep the file and credentials out of git.**

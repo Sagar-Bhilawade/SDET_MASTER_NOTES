@@ -58,9 +58,9 @@ Assert **user-visible outcomes**, not implementation. A negative test must asser
 
 ---
 
-## CI/CD (the 40→12 story)
+## CI/CD
 
-- **Sharding** across workers = most of the speedup.
+- **Sharding** splits the suite across CI machines (`--shard=n/total`).
 - Remove wasted `waitForTimeout`; web-first assertions instead.
 - `trace: 'on-first-retry'` — traces only when needed, cheap.
 - Azure DevOps: **`CI=true` gotcha** — CI mode changes defaults (retries, workers); test locally with it set.

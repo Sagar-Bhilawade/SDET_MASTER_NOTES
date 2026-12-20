@@ -20,7 +20,7 @@ You're at 13.1 LPA targeting 20-24. That's a 55-85% jump, which is achievable bu
 
 The proof behind the number, all from the resume:
 
-- **BASES_PLAYWRIGHT (Jan 2025 – present):** Playwright, TypeScript, Azure DevOps. CI feedback loop 40 → 12 min. AI-assisted workflows, about 30% efficiency gain.
+- **BASES_PLAYWRIGHT (Jan 2025 – present):** Playwright, TypeScript, Azure DevOps. CI-ready execution. AI-assisted workflows, about 30% efficiency gain.
 - **CIP_LEGACY (Nov 2022 – Dec 2024):** Selenium, Java, RestAssured, TestNG, Maven, Jenkins. 300+ scenarios, flakiness under 2%.
 - **Certifications:** ISTQB CTFL (Feb 2026), Azure AZ-900 (Jan 2026). **Two Quarterly Awards** at NielsenIQ.
 

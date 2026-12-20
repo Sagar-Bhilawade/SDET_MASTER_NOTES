@@ -1,264 +1,335 @@
-# Playwright - Test Runner Features: Steps, Tags, Annotations, Soft Assertions
+# Test Runner Features: Tags, Steps, Annotations and Soft Assertions
 
-## What This Covers
+## What it is
 
-The test runner capabilities beyond writing test bodies — grouping, tagging, annotating, steps, and soft assertions.
+These are the Playwright Test runner features that sit around the test body: **tags** (labels you filter on), **`test.step`** (named phases inside a test), **annotations** (`skip`, `fixme`, `fail`, `slow`, `only`, plus custom metadata), **soft assertions** (`expect.soft`), and scoped config with `test.describe` and `test.use`.
 
-These are the features that make a large suite navigable and reports readable. Most candidates know `test()` and `describe()` and nothing else.
+They solve two problems of a growing suite: finding and selecting the right tests, and reading a failure without opening the code. They sit in the execution and reporting layer, between the test files and CI.
 
----
+## Why it matters
 
-## Why It Matters (Interview Context)
+Interviewers use this topic to see whether you have worked on a suite big enough to need organisation, and whether you think about the next person reading the report.
 
-Two things get demonstrated here:
+- **Weak answer:** "I use `test()` and `describe()`, and I comment out broken tests."
+- **Strong SDET answer adds:** tags with `--grep` for tiered runs, `test.step` so the report names the failing phase, `fixme` instead of commenting out (the debt stays visible), `test.fail` to notice a fixed bug, soft assertions only for independent checks, and serial mode only when truly needed.
 
-1. **Practical fluency** — you've worked with a suite large enough to need tagging and organization
-2. **Report thinking** — `test.step` exists purely to make failures readable by someone who didn't write the test
+## Topic breakdown
 
-The tagging question in particular connects to tiered CI execution, which is a strategy answer.
+### How it works, in plain words
 
----
+The runner reads your test files, collects every test, then filters and labels them before running. A **tag** is just text on the test (`@smoke`); `--grep` is a regular expression matched against the test title plus its tags, so selecting a tier is a filter, not a different suite. An **annotation** changes what the runner does with one test: do not run it (`skip`, `fixme`), run it and expect failure (`fail`), or give it more time (`slow`). A **step** wraps a block of actions in a named node, and the report and trace show that node, so a failure reads "failed in step X". A **soft assertion** records its failure and lets the test continue, then fails the test at the end. [docs: test-annotations, test-assertions]
 
-## Your 30-Second Interview Answer
+### Main subtopics, terms and exact wording
 
-> "The ones I use constantly are tags for tiered execution — smoke on PRs, full regression on merge — and `test.step` to structure long tests so a failure in the report shows which phase broke rather than just a line number. Annotations like `test.fixme` and `test.slow` handle known issues visibly instead of silently commenting tests out. And soft assertions for cases where I want to collect multiple failures in one run rather than stopping at the first."
+#### Tags and filtering
 
----
+| Item | Exact form | Notes |
+|---|---|---|
+| Tag on a test | `test('title', { tag: '@smoke' }, async ({ page }) => {})` | Array for several: `tag: ['@smoke', '@critical']` |
+| Tag in the title | `test('full report @slow', ...)` | Tags must start with `@` |
+| Tag on a group | `test.describe('Admin', { tag: '@admin' }, () => {})` | Applies to every test in the group |
+| Run only matching | `--grep @smoke` (`-g`) | `--grep` is a regular expression |
+| Run all except | `--grep-invert @slow` (`-G`) | |
+| OR | `--grep "@smoke\|@critical"` | In PowerShell or cmd the quoting differs; see the docs |
+| AND | `--grep "(?=.*@fast)(?=.*@slow)"` | Lookahead pattern from the docs |
+| In config | `grep` on the config or on a project | Filter without a CLI flag |
 
-## Your 2-Minute Deep Answer
+The docs describe `--grep` and `--grep-invert`; they document no `--tag` flag. [docs: test-annotations, test-cli]
 
-> "Going through what actually earns its place:
->
-> ---
->
-> **TAGS — the highest-value one**
->
-> ```typescript
-> test('User completes checkout', { tag: ['@smoke', '@critical'] }, async ({ page }) => {
->   // ...
-> });
-> ```
->
-> Run selectively:
-> ```bash
-> npx playwright test --grep @smoke
-> npx playwright test --grep-invert @slow
-> npx playwright test --grep "@smoke|@critical"
-> ```
->
-> This is what makes tiered CI possible: smoke on every PR, full regression on merge, slow suites nightly. A four-minute smoke suite on PRs plus full coverage on merge is a much better developer experience than forty minutes on everything — and it's free, unlike sharding.
->
-> Tags I'd standardize on: `@smoke`, `@critical`, `@slow`, `@flaky` for quarantine.
->
-> ---
->
-> **`test.step` — structure inside long tests**
->
-> ```typescript
-> test('Complete purchase flow', async ({ page }) => {
->   await test.step('Add item to cart', async () => {
->     await page.getByRole('button', { name: 'Add to cart' }).click();
->     await expect(page.getByTestId('cart-count')).toHaveText('1');
->   });
->
->   await test.step('Enter shipping details', async () => {
->     await page.getByTestId('address').fill('123 Test St');
->     await page.getByRole('button', { name: 'Continue' }).click();
->   });
->
->   await test.step('Complete payment', async () => {
->     await page.getByTestId('card').fill('4242424242424242');
->     await page.getByRole('button', { name: 'Pay' }).click();
->     await expect(page.getByText('Order confirmed')).toBeVisible();
->   });
-> });
-> ```
->
-> Steps appear as collapsible sections in the HTML report and in traces. When this fails, the report says *"failed in: Complete payment"* rather than pointing at a line number in a sixty-line test.
->
-> That matters most for the person who *didn't* write the test — which after a few months is everyone, including you. It's documentation that the report renders.
->
-> Steps are also useful inside page object methods, so a high-level action shows its internal phases in the trace.
->
-> ---
->
-> **ANNOTATIONS — handling known issues visibly**
->
-> ```typescript
-> test.skip('Not applicable on mobile', async ({ page }) => { });
-> test.fixme('Broken by API change — JIRA-1234', async ({ page }) => { });
-> test.slow();                    // triples the timeout for this test
-> test.fail();                    // expects failure; fails if it passes
-> ```
->
-> The distinction between `skip` and `fixme` matters:
->
-> - **`skip`** — intentionally not applicable here. Not a problem.
-> - **`fixme`** — known broken, needs fixing. It's a debt marker.
->
-> Using `fixme` rather than commenting a test out keeps the debt **visible in the report**. A commented-out test disappears entirely and nobody ever comes back to it. That's how suites quietly shrink.
->
-> Conditional skipping:
-> ```typescript
-> test.skip(({ browserName }) => browserName === 'webkit', 'Safari-specific bug');
-> ```
->
-> `test.fail()` is the underused one — it asserts a test *should* fail, and errors if it starts passing. Useful for a known bug: when someone fixes it, the suite tells you, rather than the test quietly going green unnoticed.
->
-> **Annotations side by side — does the test run, and what shows in the report:**
->
-> | Annotation | Test runs? | Report shows | Use case |
-> |---|---|---|---|
-> | `test.skip()` | No | Skipped | Not applicable here (browser, environment). Not a debt marker |
-> | `test.fixme()` | No | Skipped, marked fixme | Known broken, needs fixing. Debt stays visible and searchable |
-> | `test.fail()` | **Yes** | Passed *while it fails*; **fails the run if it unexpectedly passes** | Known bug. The suite alerts you when the bug gets fixed |
-> | `test.slow()` | Yes, timeout x3 | Normal | One legitimately slow test, without raising the timeout for the whole suite |
-> | `test.only()` | Only this one | Everything else skipped | Local debugging. Never commit it: `forbidOnly: !!process.env.CI` in config makes CI fail on it |
->
-> `skip` and `fixme` both stop the test from running; the difference is intent. `fail` is different from both: it keeps running the test, which is exactly why it notices a fix. And `test.step` is **not** an annotation. It's a reporting structure inside a test, so don't group it with these.
->
-> Conditional form works for all of them, e.g. `test.skip(browserName === 'webkit', 'reason')` inside the test or a `beforeEach`.
->
-> Custom metadata (ticket links, owners) is a separate thing again: `test('x', { annotation: { type: 'issue', description: 'JIRA-4521' } }, ...)`. It shows in the report and doesn't change how the test runs.
->
-> ---
->
-> **SOFT ASSERTIONS — collect multiple failures**
->
-> ```typescript
-> await expect.soft(page.getByTestId('title')).toHaveText('Dashboard');
-> await expect.soft(page.getByTestId('user')).toHaveText('Sagar');
-> await expect.soft(page.getByTestId('count')).toHaveText('5');
-> // test continues through all three; fails at the end reporting all failures
-> ```
->
-> Standard assertions stop at the first failure. Soft assertions record and continue, so you see every problem in one run rather than fixing one, re-running, finding the next.
->
-> Good for verifying multiple independent things on a page. **Not** for sequential flows where a later step depends on an earlier one succeeding — there, failing fast is correct, and continuing produces a cascade of meaningless errors.
->
-> ---
->
-> **`test.describe` and `test.use`**
->
-> ```typescript
-> test.describe('Admin features', () => {
->   test.use({ storageState: '.auth/admin.json' });    // scoped config override
->
->   test('Can delete users', async ({ page }) => { });
->   test('Can view audit log', async ({ page }) => { });
-> });
-> ```
->
-> `test.use` overrides config for a block — different auth state, viewport, locale. Useful for testing a specific role or a mobile viewport without a separate project.
->
-> ```typescript
-> test.describe.configure({ mode: 'serial' });   // run in order, stop on first failure
-> ```
->
-> Serial mode exists but I'd treat it as a smell. It creates order dependence, which breaks under sharding and makes tests non-independent. Occasionally justified for a genuinely sequential workflow; usually it means the tests should own their own setup."
+#### Annotations: does it run, what the report shows
 
----
+| Annotation | Runs? | Meaning | Use |
+|---|---|---|---|
+| `test.skip()` | No | Not applicable here; Playwright never intends to run it | Browser or environment does not apply |
+| `test.fixme()` | No | Known broken, you intend to fix it | Debt marker that stays visible |
+| `test.fail()` | **Yes** | Expect it to fail; Playwright reports an error if it passes | Known bug; the suite tells you when it is fixed |
+| `test.slow()` | Yes | Triples the timeout of this test | One legitimately slow test |
+| `test.only()` | Only this | Everything else is not run | Local debugging; never commit it |
 
-## Feature Reference
+`test.step` is **not** an annotation. It is a reporting structure inside a test. Custom metadata is separate again: `{ annotation: { type: 'issue', description: 'JIRA-123' } }` is shown in the HTML report and does not change how the test runs; annotation types that start with `_` are hidden. [docs: test-annotations, class-test]
 
-| Feature | Purpose | Notes |
-|---------|---------|-------|
-| `tag: ['@smoke']` | Selective execution | Enables tiered CI |
-| `test.step()` | Structure in reports | Names the failing phase |
-| `test.skip()` | Not applicable | Not a debt marker |
-| `test.fixme()` | Known broken | Keeps debt visible |
-| `test.slow()` | Triples timeout | For genuinely slow ops |
-| `test.fail()` | Expects failure | Alerts when a bug is fixed |
-| `expect.soft()` | Collect failures | Not for dependent steps |
-| `test.use()` | Scoped config | Auth state, viewport, locale |
-| `describe.configure({mode:'serial'})` | Ordered | Treat as a smell |
+Conditional forms (for `skip`, `fixme`, `fail`, `slow`): `test.skip(browserName === 'firefox', 'reason')` inside a test or `beforeEach`, and `test.skip(({ browserName }) => browserName !== 'chromium', 'reason')` in a describe block. Declared (title plus body) `fixme` is not run; called at runtime, `fixme` runs the test but aborts at that call.
 
----
+#### `test.step`
 
-## Your Real Project Example (NielsenIQ)
+| Item | Detail |
+|---|---|
+| Signature | `await test.step(title, async () => { ... }, options?)` |
+| Return value | Whatever the callback returns |
+| `box: true` | Errors inside the step point to the step call site (useful inside helpers) |
+| `timeout` | Default 0 (none); on expiry throws `TimeoutError` |
+| Where shown | HTML report and trace viewer, as collapsible sections |
 
-**How to frame it:**
+#### Soft assertions
 
-> "Four things I use from the test runner:
->
-> **Tags.** I tag tests like `@smoke`, and on a pull request I run only those. The full regression runs after merge. So the pipeline stays fast, and it costs nothing extra.
->
-> **`test.step`.** In a long test, I put each action in a step, like 'Add to cart' or 'Checkout'. When the test fails, the report tells me which step broke, not just a line number. Even someone who didn't write the test can understand it.
->
-> **`fixme`.** If a test is broken, I mark it `fixme` instead of commenting it out. A commented test just disappears and nobody remembers it. With `fixme`, it shows up in every report, so we can see the coverage we're missing.
->
-> **Serial mode.** I avoid it for normal tests, because tests that depend on each other are hard to run in parallel. But when a workflow really goes step by step, I use serial mode with `beforeAll` and `afterAll` for the setup and cleanup."
+| Item | Detail |
+|---|---|
+| `expect.soft(locator).toHaveText(...)` | A failure marks the test failed but execution continues |
+| Custom message | `expect.soft(value, 'my message').toBe(56)` |
+| Bail out early | `expect(test.info().errors).toHaveLength(0)` |
+| Make a whole instance soft | `const softExpect = expect.configure({ soft: true })` |
 
----
+#### Scoped config
 
-## Common Interview Questions & Answers
+| Item | Detail |
+|---|---|
+| `test.use({ ... })` | Overrides fixtures/options (storage state, viewport, locale) for a file or describe block; an error inside `beforeEach`/`beforeAll` |
+| `test.describe.configure({ mode })` | `default`, `parallel` or `serial` for the enclosing scope |
+| Serial | Later tests are skipped after a failure; the whole group is retried together |
 
-### Q1: "How do you organize which tests run when?"
+### When to use it, when not, trade-offs
 
-**A:** "Tags plus `--grep`. Smoke on pull requests for fast feedback, full regression on merge, cross-browser and slow suites nightly. That's usually a better answer than adding runners when a pipeline gets slow, because tiering is free and sharding costs money."
+**Use:** tags as soon as you need more than one run tier; steps in any test longer than a few actions; `fixme` for every known-broken test; soft assertions for several independent checks on one page.
 
-### Q2: "What's `test.step` for?"
+**Do not:** use soft assertions in a sequential flow (a later step depends on an earlier one, so continuing gives a cascade of meaningless errors); comment tests out; use `skip` for something broken; commit `test.only`; use serial mode as a shortcut for dependent tests.
 
-**A:** "Structuring long tests so the report shows which phase failed rather than a line number. In a checkout flow with five stages, a failure reporting 'Complete payment' is immediately actionable; 'line 47' means opening the file and reading. It matters most for whoever didn't write the test, which after a few months is everyone."
+**Trade-offs:**
+- Tags only help while the team keeps the vocabulary consistent. A tag nobody maintains gives a false sense of coverage in the smoke tier.
+- `test.fail()` is useful but surprises people: a fixed bug makes the suite fail until someone removes the annotation.
+- Serial mode is simple but slow, and a failure skips the rest of the group. The docs say serial is not recommended and suggest isolated tests instead. [docs: test-parallel]
+- Too many steps add noise; a step per meaningful phase is enough.
 
-### Q3: "Difference between `skip` and `fixme`?"
+### Worked examples and exact surface to remember
 
-**A:** "`skip` means intentionally not applicable — a mobile-only test on desktop, say. `fixme` means known broken and needs fixing. The important thing is using `fixme` rather than commenting a test out, because a commented test disappears from the report and nobody returns to it. That's how suites quietly lose coverage while the board stays green."
+**1. Tag a test and run a tier.**
 
-### Q4: "When would you use soft assertions?"
+```typescript
+import { test, expect } from '@playwright/test';
 
-**A:** "Verifying several independent things on one page — you get all the failures in one run instead of fixing one and re-running. I wouldn't use them in a sequential flow where a later step depends on an earlier one, because then continuing after a failure produces a cascade of meaningless errors that obscure the real one."
+test('User completes checkout', { tag: ['@smoke', '@critical'] }, async ({ page }) => {
+  await page.goto('/cart');
+  await page.getByRole('button', { name: 'Checkout' }).click();
+  await expect(page.getByText('Order confirmed')).toBeVisible();
+});
+```
 
-### Q5: "Would you use serial mode?"
+**Does:** labels the test with two tags [docs: test-annotations]. **You see:** `npx playwright test --grep @smoke` runs this test and skips tests without that tag.
 
-**A:** "Rarely, and I'd treat it as a smell. It creates order dependence, which breaks when you shard and means tests aren't independent. There are genuinely sequential workflows where it's justified, but usually it signals that tests should be creating their own preconditions rather than relying on a previous test's side effects."
+**2. Steps in a long test.**
 
----
+```typescript
+test('Complete purchase flow', async ({ page }) => {
+  await test.step('Add item to cart', async () => {
+    await page.getByRole('button', { name: 'Add to cart' }).click();
+    await expect(page.getByTestId('cart-count')).toHaveText('1');
+  });
 
-## Weak Areas to Watch
+  await test.step('Enter shipping details', async () => {
+    await page.getByLabel('Address').fill('1 Example Street');
+    await page.getByRole('button', { name: 'Continue' }).click();
+  });
 
-❌ **Don't comment tests out**
-→ Use `fixme`. Commented tests vanish and never come back.
+  await test.step('Complete payment', async () => {
+    await page.getByRole('button', { name: 'Pay' }).click();
+    await expect(page.getByText('Order confirmed')).toBeVisible();
+  });
+});
+```
 
-❌ **Don't skip tagging**
-→ It's what makes tiered CI possible.
+**Does:** groups the actions into three named phases [docs: class-test]. **You see:** the HTML report and trace list the three steps; if payment fails, the error sits under the "Complete payment" step instead of only a line number.
 
-❌ **Don't use soft assertions in dependent flows**
-→ Produces cascading meaningless failures.
+**3. Steps inside a page-object method.**
 
-❌ **Don't reach for serial mode**
-→ Order dependence breaks sharding.
+```typescript
+async login(email: string, password: string) {
+  await test.step('Log in', async () => {
+    await this.page.getByLabel('Email').fill(email);
+    await this.page.getByLabel('Password').fill(password);
+    await this.page.getByRole('button', { name: 'Sign in' }).click();
+  }, { box: true });
+}
+```
 
-❌ **Don't write long tests without steps**
-→ Failures become line numbers instead of phases.
+**Does:** shows "Log in" as one step in the trace, and `box: true` points an error at the caller's line [docs: class-test]. **You see:** one collapsible step per call in the report.
 
----
+**4. Annotations.**
 
-## Key Takeaway for Interview
+```typescript
+test.skip('Desktop-only layout', async ({ page }) => { /* ... */ });
+test.fixme('Broken by API change, JIRA-123', async ({ page }) => { /* ... */ });
 
-These features are what make a large suite navigable rather than just large.
+test('Known bug: total rounds wrong', async ({ page }) => {
+  test.fail();                 // expect this to fail
+  // ...
+});
 
-The one with the most strategic weight:
+test('Large export', async ({ page }) => {
+  test.slow();                 // triple the timeout for this test
+  // ...
+});
+```
 
-> **"Tags enable tiered execution — smoke on PRs, regression on merge, slow suites nightly. That's the free version of the speed win that sharding buys with money."**
+**Does:** `skip` and `fixme` are not run; `fail` runs and expects failure; `slow` triples the timeout [docs: test-annotations]. **You see:** skipped entries in the report for the first two, and an error for the `fail` test the day the bug is fixed and the test passes.
 
-And the one that shows you think about the next person:
+**5. Conditional skip, and custom metadata.**
 
-> **"`test.fixme` instead of commenting a test out. A commented test disappears from the report and nobody comes back to it — that's how a suite quietly loses coverage while the board stays green."**
+```typescript
+test.skip(({ browserName }) => browserName === 'webkit', 'Known Safari rendering bug');
 
----
+test('Invoice total', { annotation: { type: 'issue', description: 'JIRA-4521' } }, async ({ page }) => {
+  // ...
+});
+```
 
-## Checklist
+**Does:** skips the tests in this file on WebKit, and attaches an issue annotation to one test [docs: test-annotations]. **You see:** skipped tests with the reason on WebKit runs, and the issue note on the test in the HTML report.
 
-✅ Standard tag vocabulary agreed (`@smoke`, `@critical`, `@slow`)
-✅ CI triggers tiered by tag
-✅ Long tests structured with `test.step`
-✅ `fixme` used instead of commenting out
-✅ `test.fail()` on known bugs so fixes are noticed
-✅ Soft assertions only for independent checks
-✅ Serial mode avoided
-✅ `test.use` for scoped config rather than duplicate projects
+**6. Soft assertions.**
 
----
+```typescript
+await expect.soft(page.getByTestId('title')).toHaveText('Dashboard');
+await expect.soft(page.getByTestId('user')).toHaveText('Alex');
+await expect.soft(page.getByTestId('count')).toHaveText('5');
+```
 
-**Remember:** A report that names the failing phase saves someone twenty minutes, every time. 🎯
+**Does:** checks three independent things without stopping at the first failure [docs: test-assertions]. **You see:** the test marked failed, with every failing check listed, not only the first.
+
+**7. Scoped config and serial mode.**
+
+```typescript
+test.describe('Admin features', () => {
+  test.use({ storageState: 'playwright/.auth/admin.json' });
+
+  test('Can delete users', async ({ page }) => { /* ... */ });
+  test('Can view audit log', async ({ page }) => { /* ... */ });
+});
+
+test.describe('Order lifecycle', () => {
+  test.describe.configure({ mode: 'serial' });
+  test('create the order', async ({ page }) => { /* ... */ });
+  test('pay for the order', async ({ page }) => { /* ... */ });
+});
+```
+
+**Does:** the first block runs with an admin login state; the second runs in order and skips later tests after a failure [docs: test-parallel, class-test]. **You see:** if "create the order" fails, "pay for the order" is shown as skipped.
+
+### Broken -> fixed
+
+**Trap: commenting out a broken test.**
+
+```typescript
+// test('Applies discount code', async ({ page }) => { ... });   // broken, will fix later
+```
+
+**Does:** removes the test from the run and from the report. **You see:** a green board, and nobody remembers the lost coverage.
+
+**Fixed:**
+
+```typescript
+test.fixme('Applies discount code, JIRA-123', async ({ page }) => { /* ... */ });
+```
+
+**Does:** the test is not run, but it is listed in the report as skipped. **You see:** the debt stays visible and searchable by its title.
+
+**Second trap: soft assertions in a flow.** If step 2 depends on step 1, a failed soft check in step 1 lets step 2 run against bad state and report unrelated errors. Use a normal `expect`, or bail with `expect(test.info().errors).toHaveLength(0)`.
+
+### Commands to run
+
+```bash
+npx playwright test --grep @smoke             # run only tests tagged @smoke
+npx playwright test --grep-invert @slow       # everything except @slow
+npx playwright test --grep "@smoke|@critical" # either tag
+npx playwright test --list                    # list tests without running them
+npx playwright test --forbid-only             # fail if a test.only is present
+npx playwright test --last-failed             # re-run only the last failures
+npx playwright show-report                    # open the HTML report to see steps and annotations
+```
+
+**Does:** selects, lists and checks tests from the command line [docs: test-cli]. **You see:** a changed test count in the `Running N tests` line, and steps and annotations in the opened report. In config, `forbidOnly: !!process.env.CI` makes a committed `test.only` fail the CI run.
+
+### Manual angle
+
+The same ideas exist in manual testing: a smoke checklist before a full regression, a "known issue" list with ticket numbers instead of silently dropped cases, and a clear failing step in a bug report. Tags and `fixme` are the automated versions of those habits.
+
+### Automation angle
+
+Tag by purpose and cost (`@smoke`, `@critical`, `@slow`), run the small tier on pull requests and the larger tiers on merge or on a schedule, and keep `fixme` and `fail` annotations as the visible known-issue list. Best level: this is a CI and reporting concern; tests stay UI or API as before.
+
+### Checklist
+
+- Agreed tag vocabulary (`@smoke`, `@critical`, `@slow`).
+- CI jobs select tests by tag.
+- Long tests use `test.step`.
+- `fixme` instead of commented-out tests; `skip` only for "not applicable".
+- `test.fail()` on known bugs so a fix is noticed.
+- Soft assertions only for independent checks.
+- Serial mode only for a genuinely sequential flow.
+- `forbidOnly` set for CI.
+
+### Quick revision points
+
+- Tags filter with `--grep` and `--grep-invert` (regular expressions).
+- `skip` = not applicable, `fixme` = broken (both not run), `fail` = runs and expects failure, `slow` = triple timeout.
+- `test.step` is a reporting structure, not an annotation.
+- Soft assertions mark the test failed but continue.
+- Serial skips the rest of the group after a failure and retries the whole group together.
+- `test.use` scopes options to a file or describe block.
+
+### Try it (10 minutes)
+
+1. On any demo site, write three tests and tag one `@smoke`, one `@slow`, one with both.
+2. Run `npx playwright test --grep @smoke`, then `--grep-invert @slow`, then `--list`, and compare the lists.
+3. Wrap a test's actions in three `test.step` blocks, make one assertion fail on purpose, and open `npx playwright show-report` to see which step is named.
+4. Add `test.fixme(...)` to one test and `expect.soft` to two checks, and compare how the report shows them.
+
+**You see:** different test counts per filter, a named failing step, and the `fixme` test listed as skipped.
+
+## Project example
+
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): a Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps.
+
+**How I would set this up (standard practice):** agree a small tag vocabulary, run the `@smoke` tier on pull requests and the full suite after merge, use `test.step` for the phases of long flows, mark every known-broken test `fixme` with a ticket id, and keep soft assertions for independent page checks only.
+
+TODO(verify): the resume does not say whether BASES_PLAYWRIGHT uses tags, steps, `fixme` or serial mode. The old note claimed "at NielsenIQ I tag tests `@smoke` and run only those on PRs" and a `beforeAll`/`afterAll` serial pattern; both were removed as unsupported. Do not claim any of this as your own project work until it is true.
+TODO(practice-project): replace the standard-practice example with the real practice project.
+TODO(verify): check against the current Playwright release notes which version added the `tag` option (the docs page does not say); the old note did not name one.
+
+## Answer (say this)
+
+> Playwright's runner gives me tags, `test.step`, annotations and soft assertions to keep a big suite selectable and readable. I tag tests like `@smoke` and filter with `--grep`, so a pull request can run a small tier while the full suite runs later. I wrap phases in `test.step`, so the report names the failing phase, and I use `test.fixme` instead of commenting a test out, so the gap stays visible. Soft assertions suit independent checks on one page, not dependent flows. My Playwright framework runs CI-ready on Azure DevOps. The trade-off is that tags only help while the team keeps them consistent.
+
+## Common interview Q&A
+
+### Q: How do you decide which tests run when?
+
+Tags plus `--grep`. A small smoke tier on pull requests for fast feedback, the full suite on merge, slow or cross-browser runs on a schedule. It costs nothing extra, unlike adding machines.
+
+### Q: What is `test.step` for?
+
+It names phases inside a long test, so the report and trace show which phase failed instead of only a line number. It helps most the person who did not write the test.
+
+### Q: Difference between `skip` and `fixme`?
+
+Both stop the test running. `skip` means not applicable here; `fixme` means known broken and needs fixing. Use `fixme` rather than commenting out, because it stays in the report.
+
+### Q: What does `test.fail()` do?
+
+It runs the test and expects it to fail; Playwright reports an error if it passes. So when a known bug is fixed, the suite tells you.
+
+### Q: When would you use soft assertions?
+
+For several independent checks on one page, to see all failures in one run. Not in a sequential flow, because later steps would report errors caused by the first failure.
+
+### Q: Is `test.step` an annotation?
+
+No. It is a reporting structure inside a test. Annotations decide whether or how a test runs.
+
+### Q: Would you use serial mode?
+
+Rarely. The docs say it is not recommended. After a failure the rest of the group is skipped, and the group retries together. Usually the tests should create their own preconditions instead.
+
+### Q: How do you stop a committed `test.only` reaching CI?
+
+`forbidOnly: !!process.env.CI` in config, or `--forbid-only`; the run fails if one is present.
+
+## Weak areas to watch
+
+- Commenting tests out instead of `fixme`.
+- Using `skip` for known-broken tests (it says "not applicable", not "debt").
+- Soft assertions in dependent flows.
+- Calling `test.step` an annotation.
+- Reaching for serial mode; and saying it "breaks sharding" without checking: the docs do not say so, so TODO(verify) before claiming it.
+- Claiming tags or tiered CI at your current job without the resume to back it.
+
+## Key takeaway
+
+> **Tags select, steps explain, `fixme` keeps debt visible, `test.fail` notices a fix, and soft assertions are for independent checks only.**

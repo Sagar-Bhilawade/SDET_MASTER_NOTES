@@ -1,365 +1,268 @@
-# Playwright - Parallel Execution: Sharding & Workers for Speed
+# Parallel Execution and Sharding
 
-## What is Parallel Execution?
+## What it is
 
-Running multiple tests simultaneously instead of one at a time. 
+Parallel execution means running several tests at the same time. Playwright Test does it with **workers**: separate
+processes on one machine, each running tests with its own browser. **Sharding** splits the suite across several
+machines or CI jobs, and each machine then runs its share with its own workers.
 
-Basic idea:
-```
-Sequential: Test 1 (10s) + Test 2 (10s) + Test 3 (10s) = 30s
-Parallel: Test 1, 2, 3 run together = 10s
-```
+It solves long run times as a suite grows. It sits in the execution layer, between the config and CI.
 
-Parallelism is why a large suite finishes in minutes instead of an hour.
+## Why it matters
 
----
+Interviewers ask this to see whether you can keep feedback fast without making tests flaky. Speed is easy to add and
+hard to add safely.
 
-## Why It Matters (Interview Context)
+- **Weak answer:** "Playwright runs tests in parallel by default."
+- **Strong SDET answer adds:** the unit of parallelism (files, unless `fullyParallel`), workers versus shards, what isolation Playwright gives and what it does not (data is yours to isolate), when to use serial mode, how to merge reports from shards, and how many workers are sensible on CI.
 
-Interviewers ask about parallel execution because:
-1. **Shows CI/CD optimization thinking** (tests must be fast)
-2. **Demonstrates scalability** (how you handle growth)
-3. **Proves infrastructure understanding** (workers, sharding, resources)
+## Topic breakdown
 
-Fast tests = fast feedback = faster shipping.
+### How it works, in plain words
 
----
+Playwright starts several worker processes. By default each test **file** is given to one worker, and the tests inside that file run in order; different files run at the same time in different workers. Each test gets its own fresh browser context, so cookies and local storage are not shared. But the application's data, the database and any shared account are shared by every worker, so two tests that touch the same record can collide. With `fullyParallel`, individual tests, not just files, are spread across workers. Sharding is one step up: you tell each CI job `--shard=n/total`, and it runs only its slice of the tests.
 
-## Your 30-Second Interview Answer
+### Main subtopics, terms and exact wording
 
-> "Playwright parallelizes by default — multiple tests run simultaneously in isolated worker processes. At NielsenIQ we run on Azure DevOps VMs with workers, and shard across machines when one runner becomes the bottleneck. Combined with the pipeline work, that's a large part of why our CI/CD feedback loop went from 40 minutes to 12."
+#### Workers, files and tests
 
----
+| Setting | Effect |
+|---|---|
+| `workers` (or `--workers`) | How many worker processes run at once; a number or a percentage like `'50%'` |
+| default workers | About half the logical CPU cores |
+| `fullyParallel: true` | Tests in the same file also run in parallel |
+| `test.describe.configure({ mode: 'parallel' })` | Parallel tests inside one describe block |
+| `test.describe.configure({ mode: 'serial' })` | Tests in the block run in order and stop at the first failure |
+| `testInfo.workerIndex` / `testInfo.parallelIndex` | Identify the worker, useful for per-worker accounts or ports |
 
-## Your 2-Minute Deep Answer
+#### Workers versus shards
 
-> "Parallel execution is how you keep test suites fast as they grow.
->
-> **How Playwright Parallelization Works:**
->
-> ```
-> Test Suite (300 tests)
->     ↓
-> Worker 1: Tests 1-50 (parallel)
-> Worker 2: Tests 51-100 (parallel)
-> Worker 3: Tests 101-150 (parallel)
-> Worker 4: Tests 151-300 (parallel)
->     ↓
-> All workers complete (each in ~10 min, total ~10 min)
-> ```
->
-> **vs Sequential (Old Way):**
-> ```
-> Test 1 (10s) → Test 2 (10s) → ... → Test 300 (10s)
-> Total: 300 × 10s = 50 minutes!
-> ```
->
-> **Configuration:**
->
-> ```typescript
-> // playwright.config.ts
-> export default defineConfig({
->   // Local: Use 4 workers (fast feedback)
->   workers: process.env.CI ? 1 : 4,
->
->   // CI: Can use more workers if resources available
->   // workers: process.env.CI ? 4 : 8,
-> });
-> ```
->
-> **Test Isolation (Critical for Parallel Tests):**
->
-> Parallel tests must not interfere with each other:
->
-> ```typescript
-> // ❌ WRONG: Shared database (Tests interfere!)
-> let database;
->
-> beforeAll(async () => {
->   database = await connectDatabase();
-> });
->
-> test('Create user', async () => {
->   await database.createUser('user@example.com');
-> });
->
-> test('Delete user', async () => {
->   // If parallel, might delete user from Test 1!
->   await database.deleteUser('user@example.com');
-> });
-> ```
->
-> ```typescript
-> // ✅ RIGHT: Isolated per test
-> test('Create user', async ({ database }) => {
->   const user = await database.createUser('user1@example.com');
->   // Test uses unique data
-> });
->
-> test('Delete user', async ({ database }) => {
->   const user = await database.createUser('user2@example.com');
->   // Different data, no interference
-> });
-> ```
->
-> **Playwright's Test Isolation:**
->
-> Playwright handles isolation automatically:
-> - Each test gets its own browser context
-> - Contexts are completely isolated (no shared cookies, localStorage)
-> - Tests in parallel don't see each other's state
->
-> You just need to make sure your test data is unique per test.
->
-> **Sharding (Across Multiple Machines):**
->
-> For very large test suites, shard across multiple CI jobs:
->
-> ```yaml
-> # .github/workflows/tests.yml
-> jobs:
->   test:
->     strategy:
->       matrix:
->         shard: [1, 2, 3, 4]
->     steps:
->       - name: Run tests
->         run: npx playwright test --shard=${{ matrix.shard }}/4
-> ```
->
-> This runs:
-> - Shard 1: Tests 1-75
-> - Shard 2: Tests 76-150
-> - Shard 3: Tests 151-225
-> - Shard 4: Tests 226-300
->
-> All 4 shards run in parallel on different VMs.
-> Total time: Same as 75 tests (much faster!)
->
-> **At NielsenIQ:**
->
-> **Local Execution:**
-> ```typescript
-> export default defineConfig({
->   workers: 4,  // 4 parallel workers
-> });
-> ```
-> 300 tests in ~10 minutes locally
->
-> **CI Execution:**
-> ```yaml
-> # Azure DevOps Pipeline
-> jobs:
->   - job: TestChromium
->     timeoutInMinutes: 30
->     steps:
->       - script: npx playwright test --project=chromium
->
->   - job: TestFirefox
->     timeoutInMinutes: 30
->     steps:
->       - script: npx playwright test --project=firefox
-> ```
-> Chromium and Firefox test suites run in parallel (different jobs)
-> Each suite parallelizes internally (4 workers)
-> Total: ~10 minutes (not 20+)
->
-> **Parallel Execution Best Practices:**
->
-> **1. USE FIXTURES FOR TEST DATA**
-> ```typescript
-> // Each test gets unique data
-> export const uniqueUser = base.extend({
->   user: async ({}, use) => {
->     const email = `user-${Date.now()}@example.com`;
->     const user = await createUser(email);
->     await use(user);
->   },
-> });
-> ```
->
-> **2. CLEAR STATE BETWEEN TESTS**
-> ```typescript
-> afterEach(async ({ page }) => {
->   // Clear cookies, localStorage
->   await page.context().clearCookies();
->   await page.evaluate(() => localStorage.clear());
-> });
-> ```
->
-> **3. DON'T SHARE RESOURCES**
-> ```typescript
-> // ❌ Wrong
-> const sharedDatabase = await connectDatabase();
->
-> // ✅ Right
-> database: async ({}, use) => {
->   const db = await connectDatabase();  // Fresh per test
->   await use(db);
-> }
-> ```
->
-> **4. USE UNIQUE IDENTIFIERS**
-> ```typescript
-> // Unique per test
-> const projectId = `proj-${Date.now()}-${Math.random()}`;
-> ```
->
-> **Result:**
-> - ✅ Feedback loop down from 40 minutes to 12
-> - ✅ Tests run in parallel without interference
-> - ✅ CI jobs finish fast, feedback is quick
-> - ✅ Developers can iterate faster"
+| | Workers | Shards |
+|---|---|---|
+| Where | One machine | Several machines or CI jobs |
+| Flag | `--workers=N` | `--shard=n/total` |
+| Limit | CPU and memory of that machine | Number of CI agents |
+| Reports | One report | One per shard, which must be merged |
 
----
+#### What is and is not isolated
 
-## Parallel Execution Speed Comparison
+| Isolated by Playwright | Your responsibility |
+|---|---|
+| Browser context per test | Shared database rows and accounts |
+| Cookies and local storage | Unique test data (names, emails) |
+| Page state | External services, files on disk, ports |
 
-| Setup | Tests | Time | Speed vs Sequential |
-|-------|-------|------|------------------|
-| Sequential | 300 | 50 min | 1x |
-| 4 Workers Local | 300 | 12 min | 4x |
-| 4 Workers + 4 Shards CI | 300 | 3 min | 16x |
+### When to use it, when not, trade-offs
 
----
+**Use:** parallel by default; add workers while the machine has spare CPU; shard when one machine is still too slow.
 
-## Your Real Project Example (NielsenIQ)
+**Do not:** run tests that must share state in parallel (put them in a serial block, or remove the shared state), and do not add workers beyond what the machine and the app under test can handle.
 
-**Local Configuration:**
+**Trade-offs:**
+- More workers means faster runs, until CPU, memory or the test environment saturates, then tests get slower and flakier.
+- Serial mode is simple but slow, and one failure stops the rest of the block, so use it sparingly.
+- Sharding needs a way to merge reports and consumes more CI agents.
+- Tests that mutate shared data need unique data or one account per worker.
+
+### Worked examples and exact surface to remember
+
+**1. Choose workers in the config.**
+
 ```typescript
+// playwright.config.ts
 export default defineConfig({
-  workers: 4,  // 4 parallel workers
-  use: {
-    navigationTimeout: 30000,
-    actionTimeout: 10000,
-  },
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : undefined, // undefined = the default
 });
 ```
 
-**CI Configuration (Azure DevOps):**
-```yaml
-jobs:
-  - job: Test_Chromium
-    timeoutInMinutes: 30
-    pool:
-      vmImage: 'ubuntu-latest'
-    steps:
-      - task: NodeTool@0
-        inputs:
-          versionSpec: '18.x'
-      - script: npm ci
-      - script: npx playwright test --project=chromium
-        env:
-          CI: true
+**Does:** runs tests in parallel, with two workers on CI and the default locally [docs: test-parallel]. **You see:** the console shows `Running N tests using 2 workers` on CI.
 
-  - job: Test_Firefox
-    timeoutInMinutes: 30
-    dependsOn: []  # Run in parallel
-    pool:
-      vmImage: 'ubuntu-latest'
-    steps:
-      - task: NodeTool@0
-      - script: npm ci
-      - script: npx playwright test --project=firefox
-```
+**2. Unique data per test.**
 
-**Test Implementation (Isolated Data):**
 ```typescript
-test('Create project', async ({ page, database }) => {
-  const projectName = `project-${Date.now()}`;  // Unique per test
-  
-  await page.goto('/dashboard');
-  await page.getByRole('button', { name: 'Create' }).click();
-  await page.getByTestId('project-name').fill(projectName);
+import { randomUUID } from 'crypto';
+
+test('creates a project', async ({ page }) => {
+  const name = `project-${randomUUID()}`;
+  await page.goto('/projects');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Name').fill(name);
   await page.getByRole('button', { name: 'Save' }).click();
-  
-  const project = await database.getProjectByName(projectName);
-  expect(project).toBeDefined();
+  await expect(page.getByRole('row', { name })).toBeVisible();
 });
 ```
 
-**Result:**
-- Chromium suite: 300 tests in 10 min
-- Firefox suite: 300 tests in 10 min
-- Both run in parallel on different VMs
-- Total CI time: ~10 minutes (not 20+)
+**Does:** gives every run a unique project name, so parallel tests never collide on the same record. **You see:** the row with that exact name, regardless of what other workers created.
 
----
+**3. Serial mode for a dependent group.**
 
-## Common Interview Questions & Answers
+```typescript
+test.describe.configure({ mode: 'serial' });
 
-### Q1: "How many workers should you use?"
+test('step 1: create the order', async ({ page }) => { /* ... */ });
+test('step 2: pay for the order', async ({ page }) => { /* ... */ });
+```
 
-**A:** "Local: CPU count (usually 4-8). CI: Depends on resources. We use 1-4 workers on CI to avoid resource contention. Sharding across multiple CI jobs is more scalable than many workers on one VM."
+**Does:** runs the two tests in order in one worker; if step 1 fails, step 2 is skipped [docs: test-parallel]. **You see:** `step 2` marked as skipped after a failure in `step 1`. Prefer independent tests, and use this only for a real dependent flow.
 
-### Q2: "What if parallel tests interfere with each other?"
+**4. One account per worker.**
 
-**A:** "They're not truly isolated. Use unique test data (email: user-123@example.com), clear state between tests (cookies, localStorage), use fixtures for per-test setup. Playwright's context isolation helps but you must ensure data isolation."
+```typescript
+// fixtures: a worker-scoped account
+export const test = base.extend<{}, { workerAccount: { email: string } }>({
+  workerAccount: [async ({}, use, workerInfo) => {
+    const email = `user-${workerInfo.workerIndex}@example.com`;
+    await use({ email });
+  }, { scope: 'worker' }],
+});
+```
 
-### Q3: "Can you run different browsers in parallel?"
+**Does:** gives each worker its own account name from its index, so workers do not share one login [docs: test-parallel]. **You see:** the same email within one worker and a different one in each other worker.
 
-**A:** "Yes! Define separate projects in config (chromium, firefox). CI runs each project in parallel. Each project internally parallelizes with workers."
+**5. Sharding on CI.**
 
-### Q4: "What if a CI machine is slow?"
+```yaml
+# azure-pipelines.yml (shape only)
+strategy:
+  matrix:
+    shard1: { SHARD: '1/4' }
+    shard2: { SHARD: '2/4' }
+    shard3: { SHARD: '3/4' }
+    shard4: { SHARD: '4/4' }
+steps:
+  - script: npx playwright test --shard=$(SHARD) --reporter=blob
+```
 
-**A:** "Tests take longer but still complete. No tests are skipped. Total time increases but parallelism still helps - slow machine with 4 workers is better than 1."
+**Does:** runs four jobs, each with a quarter of the tests, and writes a `blob` report from each [docs: test-sharding]. **You see:** four parallel jobs, each with a smaller test count.
 
-### Q5: "How do you report results from parallel execution?"
+**6. Merge the shard reports.**
 
-**A:** "Playwright merges results automatically. You run `npx playwright test` and get one HTML report with all tests (from all workers, all projects). No manual merging needed."
+```bash
+npx playwright merge-reports --reporter html ./all-blob-reports
+```
 
----
+**Does:** combines the shards' blob reports into one HTML report [docs: test-sharding]. **You see:** one report listing all tests from every shard.
 
-## What You Should Be Ready to Explain
+### Broken -> fixed
 
-✅ How parallel execution reduces test time  
-✅ Worker configuration (local vs CI)  
-✅ Test isolation strategies (unique data, clear state)  
-✅ Sharding across multiple CI jobs  
-✅ Browser parallelization (multiple projects)  
-✅ Your parallel execution setup at NielsenIQ  
+**Trap: parallel tests that share one record.**
 
----
+```typescript
+test('create user', async () => { await db.createUser('user@example.com'); });
+test('delete user', async () => { await db.deleteUser('user@example.com'); });
+```
 
-## Weak Areas to Watch
+**Does:** both tests use the same email. **You see:** a test that passes alone but fails in the parallel run, depending on which worker is faster.
 
-❌ **Don't share:** Database connections across tests  
-→ **Reality:** Each test needs fresh/isolated data
+**Fixed:** give each test its own data (a unique email or id from a fixture), or an API-created record per test, so the tests do not depend on each other.
 
-❌ **Don't hardcode:** Test identifiers  
-→ **Reality:** Use timestamps or UUIDs for uniqueness
+**Second trap: assuming sharded runs produce one report.** Each shard writes its own output. Use the `blob` reporter and `merge-reports`, or the pipeline publishes only one shard's results.
 
-❌ **Don't ignore:** Browser context isolation  
-→ **Reality:** Rely on it but verify data isolation
+### Commands to run
 
-❌ **Don't over-parallelize:** 100 workers on single machine  
-→ **Reality:** Resource contention actually slows things down
+```bash
+npx playwright test --workers=1             # one worker, to rule out parallel interference
+npx playwright test --workers=4             # four workers
+npx playwright test --workers=50%           # half the CPU cores
+npx playwright test --fully-parallel        # also parallelise tests inside files
+npx playwright test --shard=1/3             # run the first third of the tests
+npx playwright test --repeat-each=5 --workers=4   # stress a test in parallel to find flakiness
+```
 
----
+**Does:** control worker count, parallel mode and sharding from the command line [docs: test-cli]. **You see:** the console's `Running N tests using M workers` line; a test that fails only with more than one worker points to shared state.
 
-## Key Takeaway for Interview
+### Manual angle
 
-Parallel execution is how test suites scale without becoming slow. Your understanding of isolation, sharding, and worker management shows if you can handle growth.
+Several manual testers working at once on the same test environment can corrupt each other's data. Parallel automation has
+the same risk, so each worker needs its own data, exactly as testers would get separate accounts.
 
-At scale, parallelization is non-negotiable for fast feedback.
+### Automation angle
 
-**At NielsenIQ:** Parallel workers plus pipeline restructuring took the feedback loop from 40 minutes to 12. That's engineering.
+Make tests independent first, then raise workers and shard. Create data through the API per test, and keep UI tests short.
+Best level: parallelism is a CI setting; the tests should not depend on running order or on shared records.
 
-**Your competitive edge:** You think about test infrastructure for scale, not just test correctness. ✨
+### Checklist
 
----
+- Tests independent of order and of each other.
+- Unique data per test, or one account per worker.
+- `fullyParallel` if tests inside files are independent.
+- Workers sized to the CI machine.
+- `--shard` plus `blob` reports and `merge-reports` for multi-machine runs.
+- Serial mode only for genuinely dependent steps.
 
-## Parallel Execution Checklist
+### Quick revision points
 
-✅ Workers configured for environment (4 local, 1-4 CI)  
-✅ Test data isolation (unique identifiers per test)  
-✅ State cleared between tests (cookies, storage)  
-✅ No shared resources across tests  
-✅ Fixtures for per-test setup  
-✅ Multiple projects run in parallel (if needed)  
-✅ CI sharding configured (if 1000+ tests)  
-✅ Results merged and reported  
+- Workers are processes; files are the default unit.
+- `fullyParallel` splits tests within a file.
+- Contexts are isolated; your data is not.
+- Shards need merged reports.
+- `--workers=1` is the first debugging step for parallel failures.
+- Serial mode skips the rest after a failure.
 
----
+### Try it (10 minutes)
 
-**Remember:** Parallel tests = fast feedback = happy developers. 🚀
+1. Create two spec files with two tests each, each test logging the `testInfo.workerIndex`.
+2. Run `npx playwright test --workers=1`, then `--workers=3`, and compare the worker indexes in the output.
+3. Add `--fully-parallel` and see how the tests spread.
+4. Run `npx playwright test --shard=1/2`, then `--shard=2/2`, and note which tests each run picks.
+
+**You see:** one worker index with `--workers=1`, several with more workers, and each shard running a different half of the tests.
+
+## Project example
+
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): a Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps.
+
+**How I would set this up (standard practice):** tests independent with API-created data, `fullyParallel`, a worker count matched to the CI agent, sharding if one machine is still too slow, and blob reports merged into one HTML report.
+
+TODO(verify): the old note credited workers and sharding and showed Azure DevOps YAML and a "16x" table; none of that is in the verified metrics.
+TODO(practice-project): replace the standard-practice example with the real practice project.
+
+## Answer (say this)
+
+> Playwright runs test files in parallel across worker processes, and with `fullyParallel` it spreads individual tests too. Each test gets its own browser context, so cookies and storage are isolated, but the data in the application is shared, so I make tests independent with unique or API-created data. When one machine is not enough I shard with `--shard`, using blob reports and `merge-reports` for one report. I use serial mode only for truly dependent steps. In my Playwright framework, CI-ready execution runs through Azure DevOps. The trade-off is that more workers speed things up until the machine or the app saturates.
+
+## Common interview Q&A
+
+### Q: What is the difference between workers and shards?
+
+Workers are parallel processes on one machine. Shards split the suite across machines or CI jobs, and each shard runs its own
+workers.
+
+### Q: What is the unit of parallelism?
+
+A test file by default. With `fullyParallel`, individual tests.
+
+### Q: Does Playwright isolate parallel tests?
+
+The browser context, yes. Application data, accounts and external systems, no. That isolation is the test author's job.
+
+### Q: How many workers on CI?
+
+Match the agent's CPU and what the app under test can take. Start low, measure, then raise it. The default CI template uses
+one, and more workers help only until the machine saturates.
+
+### Q: How do you merge reports from shards?
+
+Run with the `blob` reporter, collect the blob reports, and run `npx playwright merge-reports`.
+
+### Q: A test passes alone but fails in the full run. What do you check?
+
+Shared data or state. Run with `--workers=1` to confirm, then give each test unique data or its own account.
+
+### Q: When do you use serial mode?
+
+Only for a genuinely dependent flow where later steps need earlier ones. Otherwise make tests independent.
+
+## Weak areas to watch
+
+- Assuming context isolation means data isolation.
+- Hard-coded emails or ids shared by parallel tests.
+- Using serial mode as a shortcut for dependent tests.
+- Forgetting to merge reports from shards.
+- Setting too many workers for the CI machine.
+- Claiming a speed-up ("16x" or similar) you cannot show.
+
+## Key takeaway
+
+> **Parallel by file or test, isolated by context but not by data: make tests independent, size workers to the machine, shard when needed, and merge the reports.**

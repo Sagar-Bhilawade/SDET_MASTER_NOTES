@@ -1,362 +1,282 @@
-# Playwright - Fixtures: Reusable Setup & Teardown
+# Fixtures
 
-## What Are Fixtures?
+## What it is
 
-Fixtures are functions that run before tests to set up conditions, and after tests to tear down. They're like beforeEach/afterEach hooks, but better:
-- Reusable across multiple tests
-- Scoped (test-level and worker-level)
-- Automatic cleanup
-- Parameterizable
-- Lazy (only run when used)
+A fixture is a named piece of setup that Playwright builds for a test, hands to it, and cleans up
+afterwards. A test asks for a fixture by naming it in its parameters, such as `{ page }` or `{ loginPage }`.
+Playwright's built-in `page`, `context`, `browser` and `request` are fixtures too.
 
----
+Fixtures solve repeated setup and forgotten cleanup. They sit at the centre of a Playwright framework, between
+the tests and everything the tests need.
 
-## Why It Matters (Interview Context)
+## Why it matters
 
-Interviewers ask about fixtures because:
-1. **Shows test design thinking** (not just hooks scattered everywhere)
-2. **Demonstrates reusability** (write setup once, use 50 times)
-3. **Proves DRY principle** (don't repeat setup logic)
-4. **Explains scalability** (how you keep setup clean as the suite grows)
+"Fixtures versus hooks" is one of the most common Playwright framework questions, because it separates people who
+write tests from people who design a suite.
 
-Fixtures are the Playwright way. Hooks are the old way.
+- **Weak answer:** "Fixtures are like beforeEach."
+- **Strong SDET answer adds:** setup and teardown live together in one function, only the fixtures a test asks for run, scope controls cost (test or worker), fixtures can depend on each other, and failure still triggers teardown.
 
----
+## Topic breakdown
 
-## Your 30-Second Interview Answer
+### How it works, in plain words
 
-> "Fixtures are reusable setup functions. Instead of beforeEach hooks in every test, I define a fixture once (like authenticatedUser) and inject it where needed. Playwright handles setup/teardown automatically. At NielsenIQ, 50+ tests use the same login fixture - updated once, all tests adapt. More maintainable than scattered hooks."
+A fixture is an async function with a `use` callback. Everything before `await use(value)` is setup, the
+value you pass to `use` is what the test receives, and everything after it is teardown. Playwright runs a fixture
+only when a test (or another fixture) asks for it, runs teardown after the test even if the test failed, and
+builds fixtures in dependency order. You create your own fixtures with `base.extend({...})`, which returns a new
+`test` function that carries them. Because setup and cleanup sit side by side in one function, you cannot add one
+without seeing the other.
 
----
+### Main subtopics, terms and exact wording
 
-## Your 2-Minute Deep Answer
+#### Fixtures versus hooks
 
-> "Fixtures replace beforeEach/afterEach hooks with a cleaner, reusable model.
->
-> **The Problem with Hooks:**
->
-> ```typescript
-> // ❌ Hooks scattered, duplicated
-> describe('Dashboard', () => {
->   let page: Page;
->
->   beforeEach(async () => {
->     // Login setup (duplicated in EVERY test file)
->     page = await browser.newPage();
->     await page.goto('/login');
->     await page.getByTestId('email').fill('user@example.com');
->     await page.getByTestId('password').fill('password123');
->     await page.getByRole('button', { name: 'Login' }).click();
->     await page.waitForURL('/dashboard');
->   });
->
->   afterEach(async () => {
->     // Cleanup (duplicated)
->     await page.close();
->   });
->
->   test('User sees widgets', async () => {
->     // Test logic
->   });
-> });
->
-> // Problem: Same login setup in 50+ test files!
-> // Change login flow → Update 50+ files
-> ```
->
-> **The Solution: Fixtures**
->
-> ```typescript
-> // fixtures/auth.fixture.ts
-> export const authenticatedUser = base.extend({
->   page: async ({ page }, use) => {
->     // Setup
->     await page.goto('/login');
->     await page.getByTestId('email').fill('user@example.com');
->     await page.getByTestId('password').fill('password123');
->     await page.getByRole('button', { name: 'Login' }).click();
->     await page.waitForURL('/dashboard');
->
->     // Provide to test
->     await use(page);
->
->     // Teardown (automatic)
->     // page.close() automatically called
->   },
-> });
->
-> // tests/dashboard/dashboard.spec.ts
-> import { authenticatedUser } from '../fixtures/auth.fixture';
-> const test = base.extend(authenticatedUser);
->
-> test('User sees widgets', async ({ page }) => {
->   // Already logged in!
->   // Page automatically cleaned up after test
-> });
-> ```
->
-> **Fixture Benefits:**
->
-> **1. SETUP IN ONE PLACE**
-> ```typescript
-> // Write once
-> export const authenticatedUser = base.extend({
->   page: async ({ page }, use) => {
->     await login(page);
->     await use(page);
->   },
-> });
->
-> // Use in 50+ tests
-> test('Create project', async ({ page }) => { ... });
-> test('Delete project', async ({ page }) => { ... });
-> test('Edit project', async ({ page }) => { ... });
-> ```
->
-> **2. LAZY EVALUATION**
-> ```typescript
-> // Fixtures only run if test uses them
-> export const apiClient = base.extend({
->   client: async ({}, use) => {
->     const client = new APIClient();
->     await use(client);
->     await client.cleanup();
->   },
-> });
->
-> // test1 uses apiClient → Fixture runs
-> test('Create user via API', async ({ apiClient }) => { ... });
->
-> // test2 doesn't use apiClient → Fixture doesn't run (saves time)
-> test('Navigate home', async ({ page }) => { ... });
-> ```
->
-> **3. FIXTURE SCOPES**
->
-> ```typescript
-> // Test scope (runs before each test)
-> export const freshUser = base.extend({
->   user: async ({ request }, use) => {
->     const response = await request.post('/api/users', {
->       data: { email: 'user@example.com' }
->     });
->     const user = await response.json();
->     await use(user);
->     // Cleanup after test
->   },
->   // test scope is the default
-> });
->
-> // Worker scope (runs once per test worker)
-> export const testWithDatabase = base.extend({
->   db: [async ({}, use) => {
->     const db = await connectDatabase();
->     await use(db);
->     // Cleanup after all tests in worker
->   }, { scope: 'worker' }]
-> });
->
-> // Note: Playwright fixtures are mainly test-scoped or worker-scoped.
-> // Project-level orchestration is usually done through projects/dependencies in config,
-> // not a "project-scoped fixture".
-> ```
->
-> **4. PARAMETERIZED TESTS USING FIXTURE DATA**
->
-> ```typescript
-> const users = [
->   { email: 'admin@example.com', role: 'admin' },
->   { email: 'user@example.com', role: 'user' },
-> ];
->
-> for (const user of users) {
->   test(`User can access dashboard as ${user.role}`, async ({ page }) => {
->     await login(page, user.email);
->     await expect(page.getByText(`Welcome, ${user.role}`)).toBeVisible();
->   });
-> }
->
-> // Test runs twice: once with admin, once with user
-> ```
->
-> **At NielsenIQ:**
-> ```typescript
-> // fixtures/auth.fixture.ts
-> export const authenticatedUser = base.extend({
->   loginPage: async ({ page }, use) => {
->     const login = new LoginPage(page);
->     await login.login('sdet@example.com', 'password123');
->     await use(login);
->   },
-> });
->
-> // fixtures/database.fixture.ts
-> export const withDatabaseReset = base.extend({
->   db: async ({}, use) => {
->     const db = new DatabaseClient();
->     await db.reset();  // Clear test data
->     await use(db);
->     await db.cleanup();
->   },
->   scope: 'test'
-> });
->
-> // tests/projects/create-project.spec.ts
-> import { authenticatedUser } from '../fixtures/auth.fixture';
-> const test = base.extend(authenticatedUser);
->
-> test('User creates project', async ({ loginPage, page }) => {
->   await loginPage.clickNewProject();
->   await page.getByTestId('project-name').fill('My Project');
->   await page.getByRole('button', { name: 'Create' }).click();
->   await expect(page).toHaveURL(/\\/projects\\/.*/);
-> });
-> ```
->
-> **Result:**
-> - ✅ 50+ tests use authenticatedUser fixture
-> - ✅ Change login flow → Update fixture once → All tests adapt
-> - ✅ New test: just add fixture parameter
-> - ✅ Automatic cleanup (no manual page.close())
-> - ✅ Clear test purpose (fixture handles setup, test handles feature)"
+| | `beforeEach` / `afterEach` | Fixtures |
+|---|---|---|
+| Setup and teardown | Written in two separate places | Together, around `await use()` |
+| Runs | For every test in scope | Only for tests that ask for it |
+| Reuse | Copied or shared in a describe block | Defined once, imported anywhere |
+| Dependencies | Manual ordering | Playwright resolves them |
+| Parameters | Not available | Can be options set in config |
 
----
+#### Scope
 
-## Fixture Types & Scopes
+| Scope | Runs | Use for |
+|---|---|---|
+| `test` (default) | Once per test | Fresh state: a new user, a logged-in page |
+| `worker` | Once per worker process | Expensive shared setup: a DB connection, a server |
 
-| Type | Scope | Runs | When to Use |
-|------|-------|------|------------|
-| **Test Fixture** | test | Before each test | Setup unique to one test (fresh user) |
-| **Worker Fixture** | worker | Once per worker | Expensive setup shared by tests (database) |
-| **Project dependency** | config project | Before dependent projects | Auth setup, global orchestration |
+A worker-scoped fixture cannot depend on a test-scoped one. A test-scoped fixture can use a worker-scoped one [docs: test-fixtures].
 
----
+#### Fixture options
 
-## Your Real Project Example (NielsenIQ)
+| Option | What it does |
+|---|---|
+| `{ scope: 'worker' }` | Share across tests in a worker |
+| `{ auto: true }` | Run for every test even if not requested (automatic fixture) |
+| `{ option: true }` | Let a value be set in `playwright.config.ts` per project |
+| `{ timeout: ... }` | Give a slow fixture its own timeout |
+| `{ box: true }` | Hide the fixture's internal steps in reports |
 
-**fixtures/auth.fixture.ts:**
+Project dependencies (a `setup` project that runs first) are a config feature, not a fixture scope.
+
+### When to use it, when not, trade-offs
+
+**Use:** repeated setup (login, test data, API clients, page objects), anything needing guaranteed cleanup.
+
+**Do not:** put one-off logic used by a single test into a shared fixture, or build one giant fixture that does everything. Keep fixtures small and single-purpose, and compose them.
+
+**Trade-offs:**
+- A hidden automatic fixture (`auto: true`) can surprise readers, so use it sparingly.
+- Worker scope is faster but shares state; tests must not mutate it in ways that affect each other.
+- Fixtures add a learning curve for people used to hooks.
+
+### Worked examples and exact surface to remember
+
+**1. A custom fixture with setup and teardown.**
+
 ```typescript
+// fixtures/api.fixture.ts
 import { test as base } from '@playwright/test';
+
+type Fixtures = { createdUser: { id: string; email: string } };
+
+export const test = base.extend<Fixtures>({
+  createdUser: async ({ request }, use) => {
+    const response = await request.post('/api/users', { data: { email: 'user@example.com' } });
+    const user = await response.json();     // setup
+    await use(user);                        // the test runs here
+    await request.delete(`/api/users/${user.id}`); // teardown
+  },
+});
+export { expect } from '@playwright/test';
+```
+
+**Does:** creates a user through the API before the test and deletes it afterwards [docs: test-fixtures]. **You see:** the test receives `createdUser` ready to use, and the delete runs after the test, whether it passed or failed.
+
+**2. A fixture that hands over a logged-in page object.**
+
+```typescript
+import { test as base, expect } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 
-export const authenticatedUser = base.extend({
+export const test = base.extend<{ loginPage: LoginPage }>({
   loginPage: async ({ page }, use) => {
-    const login = new LoginPage(page);
-    await login.login('sdet@example.com', 'password123');
-    await use(login);
-    // Cleanup automatically
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await loginPage.login('user@example.com', 'password123');
+    await use(loginPage);
   },
 });
 
-export const adminUser = base.extend({
-  loginPage: async ({ page }, use) => {
-    const login = new LoginPage(page);
-    await login.login('admin@example.com', 'password123');
-    await use(login);
-  },
+test('user sees dashboard', async ({ loginPage, page }) => {
+  await expect(page).toHaveURL(/dashboard/);
 });
 ```
 
-**tests/auth/auth-tests.spec.ts:**
+**Does:** this fixture depends on the built-in `page` fixture, and the test uses it by name. **You see:** the test starts already logged in, with no setup lines.
+
+**3. A worker-scoped fixture.**
+
 ```typescript
-import { authenticatedUser, adminUser } from '../fixtures/auth.fixture';
-const test = authenticatedUser;  // Tests use this fixture
-
-test('User sees own profile', async ({ loginPage, page }) => {
-  // Already logged in as SDET user
-  await page.goto('/profile');
-  await expect(page.getByText('SDET User')).toBeVisible();
-});
-
-test('User edits preferences', async ({ loginPage, page }) => {
-  // Already logged in
-  await page.goto('/settings');
-  await page.getByTestId('theme-switch').click();
+export const test = base.extend<{}, { sharedDb: DatabaseClient }>({
+  sharedDb: [async ({}, use) => {
+    const db = await connectDatabase();
+    await use(db);
+    await db.close();
+  }, { scope: 'worker' }],
 });
 ```
 
-**Result:**
-- No beforeEach hooks
-- Setup in one place
-- 50+ tests use same fixture
-- Clean, readable tests
+**Does:** connects once per worker and closes after the worker's last test; the second type argument declares worker fixtures [docs: test-fixtures]. **You see:** the connection is opened once per worker, not once per test.
 
----
+**4. Combining fixtures from several files.**
 
-## Common Interview Questions & Answers
+```typescript
+import { mergeTests } from '@playwright/test';
+import { test as apiTest } from './api.fixture';
+import { test as authTest } from './auth.fixture';
 
-### Q1: "Why fixtures instead of beforeEach hooks?"
+export const test = mergeTests(apiTest, authTest);
+```
 
-**A:** "Reusability. With beforeEach, login logic is in every test file. With fixtures, it's in one place. Change login → Update fixture → All tests adapt. Also, fixtures are lazy - if a test doesn't use the fixture, it doesn't run."
+**Does:** merges two `test` objects so a test can use fixtures from both [docs: test-fixtures]. **You see:** one `test` you import everywhere.
 
-### Q2: "What's the difference between test and worker scope?"
+**5. An option fixture set per project.**
 
-**A:** "Test scope runs before EACH test (fresh setup every time). Worker scope runs ONCE per worker. Use test scope for setup that must be fresh (new user), worker scope for expensive setup shared by tests (test database)."
+```typescript
+// fixture file
+export const test = base.extend<{ role: string }>({
+  role: ['user', { option: true }],
+});
+// playwright.config.ts
+projects: [{ name: 'admin', use: { role: 'admin' } }]
+```
 
-### Q3: "How do you handle cleanup with fixtures?"
+**Does:** gives `role` a default and lets a project override it. **You see:** the same test runs as `admin` under the `admin` project.
 
-**A:** "Automatic. After `await use()`, cleanup code runs. For example: open database → `await use()` → close database. You don't manually call cleanup."
+### Broken -> fixed
 
-### Q4: "Can fixtures depend on other fixtures?"
+**Trap 1: passing a `test` object to `extend`.**
 
-**A:** "Yes. A fixture can require another fixture. For example: `adminUser` fixture might depend on `loginPage` fixture. Playwright handles the dependency chain automatically."
+```typescript
+export const authenticatedUser = base.extend({ /* fixtures */ });
+const test = base.extend(authenticatedUser); // wrong
+```
 
-### Q5: "How do you test multiple users with one test?"
+**Does:** `extend` takes an object of fixtures, but `authenticatedUser` is already a `test` function. **You see:** type errors or fixtures not found.
 
-**A:** "Use data-driven tests or project-level storage states. For example, loop through admin/user data and create one test per role, or use separate `.auth/admin.json` and `.auth/user.json` storage states. I would not describe this as one fixture magically running twice; the test definition or project config controls the variations."
+**Fixed:** export the extended `test` directly (`export const test = base.extend({...})`) and import that `test` in specs, or combine several with `mergeTests`.
 
----
+**Trap 2: cleanup written in an `afterEach` hook.** If setup creates data in a fixture but cleanup lives in a separate hook, one can be changed without the other, and a failed setup may leave data behind. Put cleanup after `await use()` in the same fixture.
 
-## What You Should Be Ready to Explain
+### Commands to run
 
-✅ Why fixtures are better than beforeEach hooks  
-✅ How fixtures are reusable across tests  
-✅ Fixture scopes (test and worker), plus project dependencies in config
-✅ Automatic cleanup  
-✅ Data-driven tests and role-based storage states
-✅ Your fixture strategy at NielsenIQ  
+```bash
+npx playwright test                               # run all tests
+npx playwright test tests/profile.spec.ts         # run one file
+npx playwright test --workers=1                   # one worker, see worker fixture run once
+npx playwright test --workers=4                   # several workers, worker fixtures run per worker
+```
 
----
+**Does:** control how many workers run, so you can see worker-scope behaviour [docs: running-tests]. **You see:** with more workers, a worker-scoped fixture's setup runs once for each worker.
 
-## Weak Areas to Watch
+### Manual angle
 
-❌ **Don't put:** Heavy logic in beforeEach  
-→ **Reality:** Use fixtures for reusability
+Manual testers prepare data and state before a test and clean up after. Fixtures are that same
+preparation and cleanup made repeatable and guaranteed.
 
-❌ **Don't ignore:** Fixture scope  
-→ **Reality:** Correct scope improves performance
+### Automation angle
 
-❌ **Don't forget:** Cleanup in fixtures  
-→ **Reality:** Automatic cleanup prevents resource leaks
+Set up data through the API in fixtures, keep UI steps for the behaviour being tested, and let teardown remove
+what the fixture created. Best level: fixtures wrap anything needed by many tests (auth, data, clients).
 
-❌ **Don't create:** Monolithic fixtures  
-→ **Reality:** Compose small, focused fixtures
+### Checklist
 
----
+- Setup and teardown in one fixture.
+- One fixture per concern; compose small ones.
+- Right scope: test for fresh state, worker for expensive shared setup.
+- Teardown after `await use()`.
+- Use `mergeTests` to combine fixture files.
+- Avoid `auto: true` unless every test truly needs it.
 
-## Key Takeaway for Interview
+### Quick revision points
 
-Fixtures are how Playwright makes setup reusable, scalable, and clean. They're more powerful than hooks because they're designed for test infrastructure.
+- Before `use` is setup, after `use` is teardown.
+- Fixtures are lazy: only the ones a test asks for run.
+- Teardown still runs when a test fails.
+- Test scope by default, worker scope on request.
+- Project dependencies are config, not a fixture scope.
+- Worker fixtures cannot depend on test fixtures.
 
-Your fixture design determines whether a large suite shares setup cleanly or scatters it everywhere.
+### Try it (10 minutes)
 
-**At NielsenIQ:** Fixtures are why login and data setup exist in one place instead of in every test file. That's what keeps the suite maintainable.
+1. Write a fixture `createdUser` (or any simple data object) with setup, `await use(...)` and a teardown that logs a message.
+2. Use it in one test and leave another test without it. Run both with `npx playwright test`.
+3. Make the first test fail on purpose and check that the teardown message still appears.
+4. Turn it into a worker fixture with `{ scope: 'worker' }` and run with `--workers=2`.
 
-**Your competitive edge:** You think in fixtures, not hooks. That's modern test architecture. ✨
+**You see:** the fixture runs only for the test that asks for it, teardown still runs on failure, and a worker fixture's setup runs once per worker.
 
----
+## Project example
 
-## Fixture Checklist
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): a Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps.
 
-✅ Setup in fixtures, not beforeEach  
-✅ One fixture per concern (auth, db, API)  
-✅ Correct scope (test vs worker vs project)  
-✅ Lazy evaluation (only run when used)  
-✅ Automatic cleanup (code after await use())  
-✅ Composed fixtures (dependent fixtures work)  
-✅ Clear fixture naming  
-✅ Reused by 10+ tests (validates single responsibility)  
+**How I would set this up (standard practice):** a data fixture that creates records through the API and deletes them in teardown, a login fixture handing over a page object, worker scope only for expensive shared setup.
 
----
+TODO(verify): the exact fixtures used in BASES_PLAYWRIGHT. The resume says reusable fixtures and API-assisted setup/cleanup, but not their names or scopes. The old note said "50+ tests use the same login fixture" and showed DatabaseClient fixtures; neither is on the resume, so they were removed.
+TODO(practice-project): replace the standard-practice example with the real practice project.
 
-**Remember:** Fixtures scale, hooks don't. Build with fixtures. 🎯
+## Answer (say this)
+
+> A fixture is setup and teardown in one function: code before `await use()` prepares something, the test receives it by name, and code after cleans up, even when the test fails. Fixtures are lazy, so only the ones a test asks for run, and scope decides the cost: test scope for fresh state, worker scope for expensive shared setup. I use them for API-created data, logged-in pages and page objects, instead of copying hooks into every file. In my Playwright framework, reusable fixtures and API-assisted setup keep tests short. The trade-off is a learning curve for people used to hooks.
+
+## Common interview Q&A
+
+### Q: Why fixtures instead of `beforeEach`?
+
+Setup and teardown live together, fixtures are reusable across files, they only run when requested, and
+dependencies are resolved for you. Hooks run for every test in scope and keep setup and cleanup apart.
+
+### Q: What is the difference between test and worker scope?
+
+Test scope builds the fixture per test, so state is fresh. Worker scope builds it once per worker process, which
+saves time on expensive setup but means tests share it.
+
+### Q: How does cleanup work?
+
+Code after `await use()` runs after the test finishes, including when the test fails.
+
+### Q: Can fixtures depend on other fixtures?
+
+Yes. A fixture lists the fixtures it needs in its parameters, and Playwright builds them in order. A worker
+fixture cannot depend on a test-scoped one.
+
+### Q: What is an automatic fixture?
+
+One declared with `{ auto: true }` that runs for every test without being requested, such as a fixture that
+collects logs. I use it sparingly because it is invisible in the test.
+
+### Q: How do you run the same test as different roles?
+
+Either project config with per-project options or storage states per role, or a data-driven loop. One fixture
+does not run twice by itself; the test definition or config creates the variations.
+
+### Q: Where do fixtures go when there are many files?
+
+In a fixtures folder, with one exported `test` per area and `mergeTests` to combine them into one.
+
+## Weak areas to watch
+
+- Saying "fixtures are like beforeEach" and stopping there.
+- Passing a fixture-extended `test` to `extend` again instead of using `mergeTests`.
+- One giant fixture doing auth, data and database together.
+- Using worker scope for state that tests change.
+- Putting cleanup in a separate hook instead of after `await use()`.
+- Calling project dependencies a fixture scope.
+- Claiming exact counts (tests per fixture) not in your verified metrics.
+
+## Key takeaway
+
+> **A fixture keeps setup and teardown together, runs only when asked for, and cleans up even on failure; choose test or worker scope for the cost you need.**

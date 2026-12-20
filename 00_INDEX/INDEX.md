@@ -1,6 +1,6 @@
 # SDET MASTER NOTES — MASTER INDEX
 
-**169 notes** · Last updated: 2026-12-09
+**169 notes** · Last updated: 2026-12-15
 
 > **This file is the single source of truth for what exists and what's missing.**
 > Update it whenever a note is added, moved, renamed, or removed.
@@ -90,21 +90,23 @@ manual + automation testing make them fair game.
 ## 02_PLAYWRIGHT — Track 1 (40) 🚧
 
 ### 01_BASICS (13) ✅
+Converted to Template A on 2026-12-15, Topic breakdown redone to the deeper template the same day and checked against the official Playwright docs and a Playwright 1.66 run (one 100-110 word answer per note; project examples tagged `TODO(verify)` / `TODO(practice-project)` where the resume does not back them).
+
 | # | Note | Covers |
 |---|------|--------|
-| 01 | What Is Playwright | Runner + browser automation + assertions + artifacts; honest Selenium/Cypress contrast |
+| 01 | What Is Playwright | Runner + browser automation + assertions + artifacts; honest Selenium/Cypress contrast, best/not-best fit |
 | 02 | Browser, Context, Page | Process/session/tab model, isolation, storage state, multi-user testing |
 | 03 | Locators | Role/label/text/test-id hierarchy, strict mode, filters, CSS/XPath fallback |
 | 04 | Actions | click/fill/check/select/upload/download, actionability, force-click risk |
 | 05 | Assertions | Locator/page/API/generic assertions, auto-retry vs non-retry, soft/poll/toPass |
 | 06 | Debugging | Trace viewer, report, video, UI mode, console/network evidence, CI failures |
-| 07 | **Waiting Strategies** | Actionability checks, web-first assertions, event waits, response waits, hard-wait red lines |
+| 07 | **Waiting Strategies** | Actionability matrix, web-first assertions, event waits, response waits, hard-wait red lines; real CIP_LEGACY Fluent Wait example |
 | 08 | Handling Complex UI | iframes, dialogs, popups, uploads, downloads, shadow DOM, drag/drop |
 | 09 | Error Messages And Exceptions | strict mode, timeout, actionability, closed context, auth/setup errors |
-| 10 | Navigation And Events | `goto`, URL/load-state waits, popup/download/request/response event pre-wait |
+| 10 | Navigation And Events | `goto`, URL/load-state waits (`waitForLoadState` in depth), `page.on/once/off` listeners, popup/download/request/response event pre-wait |
 | 11 | Emulation, Devices, And Permissions | device presets, viewport, locale/timezone, permissions, geolocation, browser matrix |
 | 12 | Clock And Time-Dependent Testing | browser clock control, date/timer testing, browser-time vs server-time boundary |
-| 13 | Page Evaluate, Handles, And Init Scripts | browser-vs-test context, page/locator evaluate, JSHandle, init scripts, bypass risk |
+| 13 | Page Evaluate, Handles, And Init Scripts | browser-vs-test context, page/locator evaluate, JSHandle, init scripts, browser-side toolkit and recipes, bypass risk |
 
 ### 02_FRAMEWORK (12)
 | # | Note | Covers |
@@ -271,7 +273,7 @@ the full section notes; fire from these.
 |---|------|--------|
 | 00 | **Weak Spots** (living file) | Running log of hesitations + post-interview capture; update every session |
 | 01 | Fundamentals Cheat Sheet | Smoke/sanity, severity/priority, ISTQB, design techniques |
-| 02 | Playwright Cheat Sheet | Browser/Context/Page, locators, **where auto-wait stops**, CI 40→12 |
+| 02 | Playwright Cheat Sheet | Browser/Context/Page, locators, **where auto-wait stops** |
 | 03 | Selenium + Java Cheat Sheet | WebDriver arch, wait mixing, **ThreadLocal remove()**, RestAssured, SQL |
 | 04 | Scenario Round Cheat Sheet | 5 flakiness causes, debug walks, optimization ladder, metrics |
 | 05 | Process & Leadership Cheat Sheet | Agile, Git, Docker/K8s, tool selection, trade-offs |
@@ -385,7 +387,7 @@ assertions, coverage, and release confidence.
 | 16 | AI For Failure Analysis And Debugging | Evidence in, ranked hypotheses out; never "add a retry"; test bug vs product bug |
 | 17 | AI With Selenium, Java And RestAssured | Assistant not agent: TestNG skeletons, XPath review, exceptions; honest limits |
 | 18 | AI Risks, Privacy And Governance | Data leakage, wrong-but-confident, low-value tests, accountability, honest claims |
-| 19 | AI In Testing Interview Q&A Bank | 15 speakable answers; four beats: workflow, boundary, review gate, honest number |
+| 19 | AI In Testing Interview Q&A Bank | 16 speakable answers; four beats: workflow, boundary, review gate, honest number |
 
 ---
 

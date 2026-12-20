@@ -37,7 +37,6 @@
 4. **Reuse setup** — storage-state auth instead of UI login every test.
 5. **Cut redundant coverage** — 3 tests asserting the same thing → 1.
 
-*Your real number: 40→12 min, mostly sharding + removing wasted waits.*
 
 ---
 
@@ -63,7 +62,7 @@
 |--------|---------------|
 | **First-attempt pass rate** | The honest flakiness number — before retries hide it. |
 | **Escape rate** | Bugs that reached production — did testing actually catch things? |
-| **CI feedback time** | How fast devs learn they broke something (your 40→12). |
+| **CI feedback time** | How fast devs learn they broke something. |
 | **Flaky rate** | Tests that fail without a code change (yours: under 2%). |
 | **Coverage** | Only useful as a risk conversation, not a target number. |
 

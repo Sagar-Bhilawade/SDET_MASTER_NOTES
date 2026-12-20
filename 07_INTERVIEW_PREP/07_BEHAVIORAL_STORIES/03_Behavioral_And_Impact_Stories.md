@@ -21,7 +21,7 @@ They can verify your technical skill in an hour. What they're really deciding is
 Your core narrative — the **two-track story** — is the project example for every story:
 
 - **Track 2 (Nov 2022 – Dec 2024): CIP_LEGACY.** Selenium, Java, RestAssured, TestNG, Maven, SQL, Jenkins. 300+ scenarios, flakiness under 2%.
-- **Track 1 (Jan 2025 – present): BASES_PLAYWRIGHT.** Playwright, TypeScript, Azure DevOps. UI E2E with API-assisted setup/cleanup, CI feedback loop 40 → 12 min.
+- **Track 1 (Jan 2025 – present): BASES_PLAYWRIGHT.** Playwright, TypeScript, Azure DevOps. UI E2E with API-assisted setup/cleanup.
 
 Why the arc works: not "I learned a new tool" but *"I've built automation in two very different paradigms and understand why each fits its context."*
 
@@ -192,7 +192,7 @@ Sixty seconds, professional only, ending at why you're in this room. Use the two
 - **"We" for everything.** Separate "I" from "we" so they can credit you.
 - **No reflection.** A story with no lesson reads as self-promotion.
 - **Unverified stories.** Stories 2, 4 and 5 are drafts. Don't tell one you didn't live.
-- **Crossing metrics.** Under 2% flaky and 300+ scenarios are the legacy suite. 40→12 is Playwright.
+- **Crossing metrics.** Under 2% flaky and 300+ scenarios are the legacy suite.
 - **Criticizing your current employer.** Never.
 
 ---

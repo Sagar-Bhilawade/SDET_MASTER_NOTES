@@ -27,7 +27,7 @@ Two rules: **separate "I" vs "we"** (they can't credit what they can't attribute
 > I'm ISTQB CTFL and Azure AZ-900 certified, and I use AI-assisted workflows practically in my daily work.
 > I'm now looking for an SDET role with more ownership of automation strategy."
 
-Present-first. Playwright leads. One metric per track (40→12 Playwright; 300+ / under 2% Selenium). End on why. **Never** narrate from college. See `07/01`.
+Present-first. Playwright leads. One metric per track (300+ / under 2% Selenium). End on why. **Never** narrate from college. See `07/01`.
 
 ---
 

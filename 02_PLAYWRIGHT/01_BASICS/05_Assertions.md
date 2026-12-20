@@ -1,6 +1,6 @@
 # Assertions
 
-## 1. What It Is
+## What it is
 
 Assertions verify expected behavior. In Playwright, `expect` has web-first assertions
 that auto-retry for UI state, plus normal generic assertions for values, objects, arrays,
@@ -8,15 +8,24 @@ and API response data.
 
 Actions make something happen. Assertions prove the expected result happened.
 
-## 2. Why It Matters In Interviews
+## Why it matters
 
 Assertions decide whether tests catch real bugs or only perform steps. Interviewers often
 probe exact matcher differences, auto-retry behavior, soft assertions, API assertions,
 and weak assertion traps.
 
-## 3. Complete Topic Breakdown
+- **Weak answer:** "I assert the element is visible."
+- **Strong SDET answer adds:** web-first vs generic assertions, `expect.poll` for non-UI state, and asserting behaviour that proves the requirement.
 
-### Auto-retrying locator assertions
+## Topic breakdown
+
+### How it works, in plain words
+
+`expect` has two families. Web-first assertions (`toBeVisible`, `toHaveText`, `toHaveURL`, `toHaveCount`) take a locator or page, and they retry: Playwright re-checks the page over and over until the condition is true or the assertion timeout (5 s by default) runs out. Generic assertions (`toBe`, `toEqual`, `toMatchObject`) check a plain value once, with no waiting. So use web-first for anything on the screen, and generic only for values you already captured, such as an API response body. For things that are not a locator (a job status from an API) use `expect.poll` or `expect.toPass`, which retry a function.
+
+### Main subtopics, terms and exact wording
+
+#### Auto-retrying locator assertions
 
 | Assertion | Checks |
 |---|---|
@@ -47,7 +56,7 @@ and weak assertion traps.
 | `toHaveScreenshot()` | Element screenshot baseline |
 | `toMatchAriaSnapshot()` | ARIA tree snapshot |
 
-### Page and response assertions
+#### Page and response assertions
 
 | Assertion | Checks |
 |---|---|
@@ -57,7 +66,7 @@ and weak assertion traps.
 | `expect(page).toMatchAriaSnapshot()` | Page ARIA snapshot |
 | `expect(response).toBeOK()` | API response status is OK |
 
-### Generic non-retrying assertions
+#### Generic non-retrying assertions
 
 Use these for values already captured, not for waiting on UI:
 
@@ -67,7 +76,7 @@ Use these for values already captured, not for waiting on UI:
 - `toBeGreaterThan`, `toBeGreaterThanOrEqual`, `toBeLessThan`, `toBeLessThanOrEqual`
 - `toBeCloseTo`, `toBeInstanceOf`, `toThrow`
 
-### Assertion control
+#### Assertion control
 
 - `.not`
 - `expect.soft`
@@ -79,13 +88,86 @@ Use these for values already captured, not for waiting on UI:
 - asymmetric matchers: `expect.any`, `expect.anything`, `expect.objectContaining`,
   `expect.arrayContaining`, `expect.stringContaining`, `expect.stringMatching`
 
-## 4. Manual Testing Angle
+### When to use it, when not, trade-offs
+
+**Use:** web-first assertions for UI state; generic ones for captured values; `expect.poll` for eventually consistent backend state; `expect.soft` to collect several independent checks.
+
+**Do not:** read a value once and assert it (`expect(await locator.textContent()).toBe(...)`), use soft assertions when later steps depend on the earlier check, or treat screenshot assertions as functional proof.
+
+**Trade-off:** too few assertions make a green test meaningless; too many low-value ones make it noisy and brittle.
+
+### Worked examples and exact surface to remember
+
+```typescript
+await expect(locator).toBeVisible();
+await expect(locator).toBeHidden();
+await expect(locator).toHaveText('Submitted');
+await expect(locator).toContainText('Submit');
+await expect(locator).toHaveCount(3);
+await expect(locator).toHaveValue('user@example.com');
+await expect(locator).toBeChecked();
+await expect(locator).toBeEnabled();
+await expect(locator).toBeDisabled();
+await expect(locator).toHaveAttribute('href', '/dashboard');
+```
+
+**Does:** the everyday locator assertions. **You see:** a pass, or, once the 5 s assertion timeout ends, a failure that shows the expected and received values and a call log [docs: test-timeouts#expect-timeout, test-assertions].
+
+```typescript
+await expect(page).toHaveURL(/.*dashboard/);
+await expect(page).toHaveTitle(/Dashboard/);
+await expect(response).toBeOK();
+```
+
+**Does:** asserts the URL, the title, and that an API response is OK. **You see:** on mismatch, a failure after the assertion timeout showing the expected pattern and the URL actually received. TODO(verify): the exact failure text.
+
+```typescript
+await expect.soft(locator).toHaveText('Success');
+await expect(locator, 'success message should appear').toBeVisible();
+const slowExpect = expect.configure({ timeout: 10000 });
+await slowExpect(locator).toHaveText('Ready');
+```
+
+**Does:** a soft assertion records a failure but lets the test continue; the second line adds a custom message; `expect.configure` makes a slower copy of `expect`. **You see:** the test is marked failed at the end with every soft failure listed.
+
+### Broken -> fixed
+
+**Trap: asserting a value read once.**
+
+```typescript
+expect(await page.locator('#status').textContent()).toBe('Saved');
+```
+
+**Does:** takes the text at this exact moment and compares it, with no retry. **You see:** a failure straight away if the app is still saving, because nothing retries, even though one second later the text would have been right. The docs say to prefer auto-retrying assertions whenever possible [docs: test-assertions].
+
+**Fixed:** hand the locator to a web-first assertion so Playwright waits.
+
+```typescript
+await expect(page.locator('#status')).toHaveText('Saved');
+```
+
+**Does:** re-reads the element until it matches or 5 s pass. **You see:** it passes as soon as the text changes.
+
+### Commands to run
+
+```bash
+npx playwright test -g "assertions"          # run only matching tests
+npx playwright test --reporter=line          # compact output while iterating
+npx playwright test --update-snapshots       # accept new baselines for toHaveScreenshot / aria snapshots
+npx playwright test --retries=2              # retry failures (reveals flakiness, does not fix it)
+```
+
+**Does:** run and tune assertion-heavy tests. **You see:** `--update-snapshots` updates the reference screenshots when the page has changed on purpose [docs: test-snapshots].
+
+Timeouts to remember: assertion timeout 5 s by default (`expect: { timeout }` in config); test timeout 30 s; `expect.toPass` defaults to timeout 0 and does not use the expect timeout, so give it one.
+
+### Manual angle
 
 Manual testers ask: what proves this behavior? Automation assertions should mirror that.
 Do not assert that a container exists if the real requirement is that the submitted
 status, saved data, or permission behavior is correct.
 
-## 5. Automation Angle
+### Automation angle
 
 Prefer web-first assertions for UI state:
 
@@ -93,11 +175,15 @@ Prefer web-first assertions for UI state:
 await expect(page.getByRole('alert')).toContainText('Saved');
 ```
 
+**Does:** waits for the alert to contain 'Saved'. **You see:** passes as soon as the text appears, not after a fixed delay.
+
 Avoid pulling a value too early and asserting synchronously:
 
 ```typescript
 expect(await locator.textContent()).toBe('Saved'); // can be flaky
 ```
+
+**Does:** reads the text once, immediately. **You see:** whatever was on screen at that instant, so it fails if the text appears a moment later (flaky).
 
 Use `expect.poll` for eventually consistent non-UI state:
 
@@ -108,71 +194,38 @@ await expect.poll(async () => {
 }).toBe(200);
 ```
 
-## 6. Exact Surface To Remember
+**Does:** keeps calling the function until it returns 200 or the poll times out. **You see:** a pass once the function returns 200; otherwise the assertion fails when the poll timeout ends (5 s by default, configurable) [docs: test-assertions#expectpoll].
 
-```typescript
-await expect(locator).toBeVisible();
-await expect(locator).toBeHidden();
-await expect(locator).toHaveText('Submitted');
-await expect(locator).toContainText('Submit');
-await expect(locator).toHaveCount(3);
-await expect(locator).toHaveValue('sagar@example.com');
-await expect(locator).toBeChecked();
-await expect(locator).toBeEnabled();
-await expect(locator).toBeDisabled();
-await expect(locator).toHaveAttribute('href', '/dashboard');
-```
+### Quick revision points
 
-```typescript
-await expect(page).toHaveURL(/.*dashboard/);
-await expect(page).toHaveTitle(/Dashboard/);
-await expect(response).toBeOK();
-```
+- Web-first assertions auto-retry.
+- Generic assertions do not auto-retry.
+- Assert behavior, not implementation.
+- `toBeAttached` is DOM; `toBeVisible` is user-visible.
+- Use `expect.poll` for eventually consistent non-UI checks.
 
-```typescript
-await expect.soft(locator).toHaveText('Success');
-await expect(locator, 'success message should appear').toBeVisible();
-const slowExpect = expect.configure({ timeout: 10000 });
-await slowExpect(locator).toHaveText('Ready');
-```
+### Try it (10 minutes)
 
-## 7. Real Project Example
+1. On https://demo.playwright.dev/todomvc add three todos (one, two, three). Assert `toHaveCount(3)` on `getByTestId('todo-title')` and `toHaveText(['one', 'two', 'three'])`.
+2. Assert `page.locator('.todo-count')` `toContainText('3 items left')`, tick 'one', then assert `toHaveText('2 items left')` 3. Break it on purpose: change the expected text to 'Saved'. **You see:** after the 5 s assertion timeout, a failure with expected and received values and a call log [docs: test-timeouts#expect-timeout]. Read it aloud; it is your debugging starting point.
+4. Replace one web-first assertion with `expect(await ...textContent()).toBe(...)` and note the difference.
 
-> "In BASES_PLAYWRIGHT, I do not stop at clicking through a flow. After each meaningful
-> action, I assert the user-visible or API-backed outcome: status text, URL, row count,
-> saved field value, or response status. A green test with a weak assertion is dangerous
-> because it creates false confidence."
+## Project example
 
-## 8. Common Mistakes / Weak Areas
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): Playwright + TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts and CI-ready execution on Azure DevOps.
 
-- Asserting only visibility when the real behavior is data correctness.
-- Using generic assertions for async UI state.
-- Forgetting `await` before web-first assertions.
-- Using exact text for dynamic messages.
-- Overusing soft assertions.
-- Treating screenshot assertions as functional validation.
-- Using `.not` without first proving the right state/change.
+The resume backs "meaningful assertions" in that framework.
 
-## 9. 30-Second Answer
+**How I would set this up (standard practice):** after each meaningful action, assert the user-visible or API-backed outcome: status text, URL, row count, saved field value or response status.
 
-Playwright assertions use `expect`. For UI, I prefer web-first assertions like
-`toBeVisible`, `toHaveText`, `toHaveURL`, and `toHaveCount` because they auto-retry until
-the expected state appears. Generic assertions like `toEqual` do not auto-retry, so I use
-them for captured values or API bodies, not waiting on UI.
+TODO(verify): the exact assertion style used in BASES_PLAYWRIGHT beyond "meaningful assertions".
 
-## 10. 2-Minute Answer
+## Answer (say this)
 
-My assertion strategy is behavior-first. I assert what proves the requirement: success
-message, URL, persisted field value, permission result, row count, or API response. In
-Playwright, locator/page assertions are async and retry until timeout, which makes them
-better for dynamic UI than reading text once and using `toBe`.
+> Playwright assertions come in two kinds. Web-first assertions on locators and pages, such as toBeVisible, toHaveText and toHaveURL, retry until they pass or time out, so they suit dynamic UI. Generic assertions like toEqual run once, so I use them only on values already captured, such as an API body. For eventually consistent backend state I use expect.poll. I assert behaviour that proves the requirement: saved value, status, URL, row count or response status, not just that a container exists. The trade-off is volume: too few assertions make a test meaningless, too many low-value ones make it noisy and brittle.
 
-For APIs or computed values, I use generic assertions like `toMatchObject`,
-`toContainEqual`, or `toHaveProperty`. For eventually consistent backend behavior, I use
-`expect.poll` or `expect.toPass`. The trade-off is not to assert everything. Too many
-low-value assertions make tests noisy; too few make them meaningless.
 
-## 11. Interview Q&A
+## Common interview Q&A
 
 ### Q: `toHaveText` vs `toContainText`?
 
@@ -198,10 +251,16 @@ on earlier checks passing.
 
 When the thing to retry is not a simple locator state, such as polling API/job status.
 
-## 12. Quick Revision Points
+## Weak areas to watch
 
-- Web-first assertions auto-retry.
-- Generic assertions do not auto-retry.
-- Assert behavior, not implementation.
-- `toBeAttached` is DOM; `toBeVisible` is user-visible.
-- Use `expect.poll` for eventually consistent non-UI checks.
+- Asserting only visibility when the real behavior is data correctness.
+- Using generic assertions for async UI state.
+- Forgetting `await` before web-first assertions.
+- Using exact text for dynamic messages.
+- Overusing soft assertions.
+- Treating screenshot assertions as functional validation.
+- Using `.not` without first proving the right state/change.
+
+## Key takeaway
+
+> **Web-first assertions retry, generic ones do not; assert behaviour that proves the requirement, not implementation.**

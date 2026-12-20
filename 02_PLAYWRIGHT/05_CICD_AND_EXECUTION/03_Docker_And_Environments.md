@@ -1,218 +1,269 @@
-# CI/CD - Docker & Environment Consistency
+# CI/CD - Docker and Environment Consistency
 
-## What This Covers
+## What it is
 
-Running Playwright in containers, and managing configuration across local, staging, and production environments.
+Docker packages an application and its operating system libraries into an **image**, and runs it as a **container**. Microsoft publishes official Playwright images that already contain the browsers and the OS libraries. Environment configuration is the second half: one test suite, many environments (local, staging, production), changed only through variables.
 
-The problem both solve is the same: **making "works on my machine" stop being a meaningful sentence.**
+Both solve "works on my machine". They sit in the execution layer, between the test code and CI.
 
----
+## Why it matters
 
-## Why It Matters (Interview Context)
+Interviewers use this to follow up the classic question "passes locally, fails in CI".
 
-This connects directly to the most common troubleshooting question — "passes locally, fails in CI." Containerization is the structural fix for a whole category of that.
+- **Weak answer:** "I would just rerun it" or "I use Docker so it is the same everywhere".
+- **Strong SDET answer adds:** what Docker fixes (fonts, OS libraries, browser versions) and what it does not (data, timing under load, network), the image tag matching the Playwright version, container flags, config via environment variables, failing fast on missing config, and read-only smoke against production.
 
-Interviewers are checking whether you understand that environment differences are a *design* problem you can eliminate, not just a debugging problem you cope with.
+## Topic breakdown
 
----
+### How it works, in plain words
 
-## Your 30-Second Interview Answer
+A Docker image is a frozen filesystem: Ubuntu, system libraries, fonts and the browsers at exact versions. Anyone who runs the same image gets the same environment, whatever their laptop or CI agent is. Playwright ties the library version to specific browser builds, so the image must be the one built for your Playwright version; otherwise the library cannot find the browsers it expects [docs: docker]. Separately, a test should not know which environment it runs in: the base URL and credentials come from environment variables, and tests use relative paths such as `page.goto('/login')`.
 
-> "The official Playwright Docker image gives you identical browsers, fonts, and OS libraries everywhere — which removes a whole category of local-versus-CI differences rather than debugging them one at a time. The critical rule is matching the image tag to your Playwright package version; a mismatch produces failures that make no sense. For environments, everything comes from config and environment variables — one suite runs against local, staging, or production by changing `baseURL`, never by changing test code."
+### Main subtopics, terms and exact wording
 
----
+#### Docker terms
 
-## Your 2-Minute Deep Answer
+| Term | Meaning |
+|---|---|
+| image | Read-only template, for example `mcr.microsoft.com/playwright:v<version>-noble` |
+| container | A running instance of an image |
+| tag | Version label after the colon; the Playwright tag is `v<playwright-version>-<ubuntu-codename>` |
+| `-v` / volume | Mounts a host folder into the container |
+| `--ipc=host` | Shares the host's IPC namespace; recommended with Chromium to avoid out-of-memory crashes |
+| `--init` | Runs an init process to avoid zombie processes |
+| `WORKDIR`, `COPY`, `RUN`, `CMD` | Dockerfile instructions |
 
-> "Two related problems: environment consistency, and environment configuration.
->
-> ---
->
-> **DOCKER — consistency**
->
-> Microsoft publishes official images with browsers and all OS dependencies preinstalled:
->
-> ```dockerfile
-> FROM mcr.microsoft.com/playwright:v1.49.0-noble
->
-> WORKDIR /app
-> COPY package*.json ./
-> RUN npm ci
-> COPY . .
-> CMD ["npx", "playwright", "test"]
-> ```
->
-> **The version-matching rule is the thing to get right.** The image tag must match your `@playwright/test` version. If your package is 1.49.0, the image must be `v1.49.0`. A mismatch means the library and browser binaries disagree, and the resulting failures are genuinely baffling — selectors behaving oddly, launches failing, nothing that points at the real cause.
->
-> I'd enforce it rather than remember it: derive the tag from `package.json` in the build, or have a CI check that they match. It's exactly the kind of thing that should be automated rather than relied on.
->
-> **Running locally:**
-> ```bash
-> docker run --rm -v $(pwd):/app -w /app \
->   mcr.microsoft.com/playwright:v1.49.0-noble \
->   npx playwright test
-> ```
->
-> **What this actually solves:**
->
-> - **Font rendering.** The big one for visual/screenshot tests. Different OSes render text differently, so a screenshot baseline captured on Windows will never match a Linux CI runner. Containerizing makes baselines portable.
-> - **Missing OS libraries.** The `--with-deps` problem, solved permanently.
-> - **Browser version drift.** Everyone runs identical binaries.
-> - **Reproducing CI locally.** You can run the exact CI environment on your machine, which turns "I can't reproduce it" into a solvable problem.
->
-> **What it doesn't solve:** data differences, timing under load, and network conditions. Those are still yours. Docker removes the environmental variables, not the environmental *reality* of a loaded shared runner.
->
-> **A practical note:** containers default to a small `/dev/shm`, which can crash Chromium on heavy pages. Either `--shm-size=1gb` or `--ipc=host` when running. That's a real failure people hit and struggle to diagnose because the error is just a browser crash.
->
-> ---
->
-> **ENVIRONMENT CONFIGURATION**
->
-> The principle: one suite, many environments, zero code changes.
->
-> ```typescript
-> // playwright.config.ts
-> export default defineConfig({
->   use: {
->     baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
->   },
-> });
-> ```
->
-> ```bash
-> BASE_URL=https://staging.example.com npx playwright test
-> ```
->
-> Tests reference relative paths — `page.goto('/login')` — so they're environment-agnostic by construction.
->
-> **Fail fast on missing config:**
->
-> ```typescript
-> function required(name: string): string {
->   const value = process.env[name];
->   if (!value) throw new Error(`Missing required env var: ${name}`);
->   return value;
-> }
->
-> const apiToken = required('API_TOKEN');
-> ```
->
-> This matters more than it looks. Without it, a missing token means requests go out unauthenticated, you get 401s, and you spend twenty minutes investigating an auth bug that's actually a config problem. Failing at startup with a clear message costs nothing and saves that entirely.
->
-> **Environment-specific behaviour:**
->
-> ```typescript
-> const isProd = process.env.ENVIRONMENT === 'production';
->
-> export default defineConfig({
->   retries: process.env.CI ? 2 : 0,
->   workers: process.env.CI ? 4 : undefined,
->   grep: isProd ? /@smoke/ : undefined,     // only smoke against prod
-> });
-> ```
->
-> That last line reflects a real constraint — you generally don't run a full destructive regression suite against production. Read-only smoke tests only.
->
-> **Secrets never live in `.env` files that get committed.** `.env` for local development, gitignored; CI secrets from the platform's secret store. And `.env.example` checked in, documenting what's needed without the values."
+#### Image tags (from the official page)
 
----
+| Tag shape | Base |
+|---|---|
+| `:v<version>` | Same as the noble tag |
+| `:v<version>-noble` | Ubuntu 24.04 |
+| `:v<version>-jammy` | Ubuntu 22.04 |
 
-## What Docker Fixes
+The page's own example version is newer than the one in the old note; use the version in your `package.json`. TODO(verify): re-check available tags (including newer Ubuntu codenames) on playwright.dev/docs/docker before the interview.
 
-| Problem | Fixed? |
-|---------|:---:|
-| Font rendering differences | ✅ |
-| Missing OS libraries | ✅ |
-| Browser version drift | ✅ |
-| Reproducing CI locally | ✅ |
-| Data volume differences | ❌ |
-| Timing under runner load | ❌ |
-| Network conditions | ❌ |
+#### What Docker fixes
 
----
+| Problem | Fixed by the image? |
+|---|---|
+| Font rendering differences | Yes |
+| Missing OS libraries | Yes |
+| Browser version drift | Yes |
+| Reproducing CI locally | Yes |
+| Data volume differences | No |
+| Timing under runner load | No |
+| Network conditions | No |
 
-## Your Real Project Example (NielsenIQ)
+#### Environment configuration pieces
 
-**How to frame it:**
+| Piece | Purpose |
+|---|---|
+| `use.baseURL` from `process.env.BASE_URL` | Same suite, any environment |
+| relative paths in tests | `page.goto('/login')` resolves against `baseURL` |
+| `required()` helper | Fail at startup on missing variables |
+| `.env` (gitignored) and `.env.example` (committed) | Local values stay private; the names are documented |
+| `grep` by environment | Only `@smoke` against production |
 
-> "We run on Azure DevOps VMs, and the environment consistency principle applies regardless of whether you're containerizing — everything comes from config, nothing is hardcoded. `baseURL` from an environment variable, credentials from the secret store, tests using relative paths. The same suite runs against any environment by changing variables, never by touching test code.
->
-> Where containerizing pays off most is visual and screenshot testing. Font rendering differs across operating systems, so a baseline captured locally on Windows will never match a Linux runner. Running both in the same image makes baselines portable — that's the difference between visual testing being viable and being permanently broken.
->
-> The rule I'd emphasize is matching the image tag to the Playwright package version. A mismatch means the library and browser binaries disagree, and the failures don't point at the cause at all. I'd enforce that with a CI check rather than trusting people to remember, which is the same principle as any repeated mistake — if a machine can catch it, it shouldn't be a human's job.
->
-> And I'd validate required environment variables at startup. A missing API token otherwise surfaces as 401s that look like an auth bug and cost twenty minutes to trace back to config."
+### When to use it, when not, trade-offs
 
----
+**Use Docker:** for screenshot (visual) tests, for reproducing a CI failure locally, or when CI agents differ from developer machines.
 
-## Common Interview Questions & Answers
+**Not necessary:** when the pipeline agent is already a controlled image and tests are not visual; `--with-deps` on the agent may be enough.
 
-### Q1: "Why run Playwright in Docker?"
+**Trade-offs:**
+- Images are large and add pull time.
+- The default Playwright image runs as `root`, which disables the Chromium sandbox; the docs say that is fine for trusted sites such as your own tests, and for untrusted sites to use `--user pwuser` with a seccomp profile [docs: docker].
+- Docker removes environmental variables, not the reality of a loaded shared runner.
+- Running destructive regression against production is risky; limit it to read-only smoke.
 
-**A:** "Consistency. Identical browsers, fonts, and OS libraries everywhere, which eliminates a whole category of local-versus-CI failures structurally instead of debugging them individually. It also means I can reproduce the CI environment locally, which turns 'can't reproduce it' into a solvable problem. The big win specifically is font rendering for visual tests — screenshot baselines aren't portable across OSes otherwise."
+### Worked examples and exact surface to remember
 
-### Q2: "What's the most common Docker mistake with Playwright?"
+**1. Dockerfile on the official image.**
 
-**A:** "Version mismatch between the image tag and the `@playwright/test` package. The library and browser binaries disagree and you get failures that don't point at the cause — odd selector behaviour, launch failures. I'd enforce the match with a CI check rather than relying on people remembering."
+```dockerfile
+# replace 1.XX.0 with the exact version in package.json
+FROM mcr.microsoft.com/playwright:v1.XX.0-noble
 
-### Q3: "Does Docker fix 'passes locally, fails in CI'?"
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+CMD ["npx", "playwright", "test"]
+```
 
-**A:** "Part of it. It fixes the environmental differences — fonts, libraries, browser versions. It doesn't fix data volume differences, timing under a loaded runner, or network conditions, and those are usually the bigger causes. So it removes variables from the investigation rather than solving the whole class."
+**Does:** builds an image from the official Playwright image, installs your dependencies and runs the suite by default. **You see:** `docker build` pulling the base image, then a container that runs the tests when started. Browsers are already in the base image, so no `playwright install` step is needed.
 
-### Q4: "How do you manage config across environments?"
+**2. Run the suite in a container.**
 
-**A:** "Everything from environment variables, nothing hardcoded. `baseURL` in config, tests using relative paths, so the same suite runs anywhere by changing variables. I'd also validate required variables at startup and fail with a clear message — otherwise a missing token surfaces as 401s that look like an auth bug rather than a config problem."
+```bash
+docker run --rm --ipc=host --init -v "$(pwd)":/app -w /app \
+  mcr.microsoft.com/playwright:v1.XX.0-noble \
+  npx playwright test
+```
 
-### Q5: "Would you run tests against production?"
+**Does:** mounts the current folder, runs the tests inside the official image and removes the container afterwards; `--ipc=host` and `--init` follow the docs' recommendations [docs: docker]. **You see:** the normal `Running N tests` output. The `$(pwd)` form is for a POSIX shell; on PowerShell use `${PWD}`. You still run `npm ci` once inside, or mount an installed `node_modules` that matches the container OS.
 
-**A:** "Read-only smoke tests, yes — tagged and filtered so nothing destructive runs. A full regression suite against production risks creating or mutating real data. I'd gate that with a `grep` filter in config keyed off the environment, so it's structurally impossible rather than a convention people have to remember."
+**3. Environment from variables.**
 
----
+```typescript
+// playwright.config.ts
+export default defineConfig({
+  use: {
+    baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
+  },
+});
+```
 
-## Weak Areas to Watch
+```bash
+BASE_URL=https://staging.example.com npx playwright test
+```
 
-❌ **Don't mismatch image tag and package version**
-→ Produces failures that don't point at the cause.
+**Does:** the config reads the base URL from the environment and falls back to local; the command points the same suite at staging. **You see:** tests opening `https://staging.example.com/login` for `page.goto('/login')`. In PowerShell set `$env:BASE_URL` first.
 
-❌ **Don't claim Docker solves all CI differences**
-→ Data and timing remain. Knowing the boundary is the depth signal.
+**4. Fail fast on missing config.**
 
-❌ **Don't hardcode URLs or credentials**
-→ Config and env vars, always.
+```typescript
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing required env var: ${name}`);
+  return value;
+}
 
-❌ **Don't let missing config fail silently**
-→ Validate at startup with a clear message.
+const apiToken = required('API_TOKEN');
+```
 
-❌ **Don't forget `--shm-size`**
-→ Chromium crashes on heavy pages in default containers.
+**Does:** stops at startup with a clear message when a variable is missing. **You see:** `Error: Missing required env var: API_TOKEN` instead of a run full of 401 responses.
 
----
+**5. Environment-specific behaviour.**
 
-## Key Takeaway for Interview
+```typescript
+const isProd = process.env.ENVIRONMENT === 'production';
 
-Containerization is the **structural** fix for environment drift — it removes variables rather than debugging them.
+export default defineConfig({
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 1 : undefined,
+  grep: isProd ? /@smoke/ : undefined,
+});
+```
 
-The rule that matters:
+**Does:** retries on CI, one worker on CI (the docs' default advice [docs: ci]), and only `@smoke` tests when the target is production. **You see:** a small run against production and the full run elsewhere. Make sure `@smoke` tests are read-only.
 
-> **"The image tag must match the Playwright package version. A mismatch means the library and browsers disagree, and the failures point nowhere useful. Enforce it with a CI check, don't rely on remembering."**
+### Broken -> fixed
 
-And the honest boundary:
+**Trap: image tag does not match the Playwright package.**
 
-> **"Docker fixes fonts, libraries, and browser versions. It doesn't fix data volume or timing under load — and those are usually the bigger causes of CI-only failures."**
+```dockerfile
+FROM mcr.microsoft.com/playwright:v1.40.0-noble
+# package.json has "@playwright/test": "1.49.0"
+```
 
----
+**Does:** the library expects browser builds that the image does not contain. **You see:** an error that Playwright cannot locate the browser executable [docs: docker].
 
-## Checklist
+**Fixed:** pin the image tag to the same version as `@playwright/test`, and add a check or a build argument that derives the tag from `package.json`.
 
-✅ Official Playwright image, tag matched to package version
-✅ Version match enforced by a CI check
-✅ `--shm-size=1gb` or `--ipc=host` when running containers
-✅ `baseURL` from environment variable
-✅ Tests use relative paths only
-✅ Required env vars validated at startup
-✅ `.env` gitignored, `.env.example` committed
-✅ Production runs restricted to read-only smoke via config
+**Second trap: Chromium crashing in a container.** Without `--ipc=host`, Chromium can run out of memory [docs: docker]; add the flag (and `--init`).
 
----
+### Commands to run
 
-**Remember:** Eliminating a variable beats debugging it every time. 🎯
+```bash
+docker pull mcr.microsoft.com/playwright:v1.XX.0-noble
+docker run -it --rm --ipc=host --init mcr.microsoft.com/playwright:v1.XX.0-noble /bin/bash
+docker build -t my-tests .
+docker run --rm --ipc=host --init my-tests
+npx playwright --version          # version to match the image tag
+```
+
+**Does:** pull the image, open a shell in it, build your own image, run it, and read the Playwright version [docs: docker]. **You see:** the version number from the last command, which must match the tag.
+
+### Manual angle
+
+A manual tester sees "different on my machine" through different browser versions and fonts. A fixed image removes that for the automated run.
+
+### Automation angle
+
+Run visual tests in the same image on every machine so screenshot baselines are portable; take config from variables so the same suite targets any environment. Best level: CI plus config; data and timing issues stay at test and fixture level.
+
+### Checklist
+
+- Image tag equals the `@playwright/test` version.
+- Version match checked automatically.
+- `--ipc=host` (and `--init`) when running Chromium in a container.
+- `baseURL` from an environment variable; relative paths in tests.
+- Required variables validated at startup.
+- `.env` gitignored; `.env.example` committed.
+- Production limited to read-only smoke.
+
+### Quick revision points
+
+- Image `mcr.microsoft.com/playwright`, tag `v<version>-<codename>`.
+- Match tag to package version.
+- Docker fixes fonts, libraries, browser versions; not data or timing.
+- `--ipc=host`, `--init`.
+- One suite, many environments, via variables.
+- Fail fast on missing config.
+
+### Try it (10 minutes)
+
+1. Run `npx playwright --version`, then pull the image with that exact tag.
+2. Run your tests inside the container with the command in example 2.
+3. Run again with `BASE_URL` pointing elsewhere.
+4. Remove a required variable and watch the startup error.
+
+**You see:** (as the docs describe) the tests run in the container, and a clear startup error for the missing variable.
+
+## Project example
+
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps. The resume lists Docker and Kubernetes in the skills line only; it does not describe a containerised test run.
+
+**How I would set this up (standard practice):** the official Playwright image pinned to the package version, a CI check for the match, `baseURL` and credentials from variables or the pipeline's secret store, and read-only smoke tests against production.
+
+TODO(verify): the resume does not state Docker use in the Playwright or Azure DevOps work, nor how environments or secrets are handled. Removed from the old note: "We run on Azure DevOps VMs" and the environment, baseline and secrets claims written as project facts. Do not claim Docker or Kubernetes depth beyond the skills line.
+TODO(practice-project): replace the standard-practice example with a real containerised run in the practice project.
+
+## Answer (say this)
+
+> Running Playwright in the official Docker image gives identical browsers, fonts and system libraries everywhere, so I remove environment differences instead of debugging them one by one. The image tag must match the Playwright package version, or the library cannot find its browsers. Docker does not fix data, timing under load or network, so I still isolate data in tests. For environments, the base URL and credentials come from variables, so one suite runs against local, staging or production, with only smoke tests on production. I list Docker in my skills; I would set this up as standard practice in a practice project.
+
+## Common interview Q&A
+
+### Q: Why run Playwright in Docker?
+
+Same browsers, fonts and libraries everywhere, so local-versus-CI differences shrink, and I can reproduce a CI failure locally. It matters most for screenshot tests.
+
+### Q: What is the common Docker mistake?
+
+An image tag that does not match the `@playwright/test` version; Playwright then cannot find the browser executables. I would pin the tag and check the match in CI.
+
+### Q: Does Docker fix "passes locally, fails in CI"?
+
+Only the environment part. Data, timing under load and network remain, so I still check those.
+
+### Q: Which container flags do you use?
+
+`--ipc=host` and `--init` as the Playwright docs recommend; Chromium can run out of memory without the first.
+
+### Q: How do you manage config across environments?
+
+Environment variables read in the config, relative paths in tests, required variables validated at startup, `.env.example` committed and `.env` ignored.
+
+### Q: Would you run tests against production?
+
+Only read-only smoke tests, filtered by tag in the config, never destructive regression.
+
+### Q: Is it safe to run as root in the image?
+
+For your own trusted tests, the docs treat it as acceptable; for untrusted sites they advise `--user pwuser` with a seccomp profile.
+
+## Weak areas to watch
+
+- Mismatched image tag and package version.
+- Saying Docker removes every CI-only failure.
+- Hard-coded URLs or credentials.
+- Missing config failing silently as 401s.
+- Overclaiming Docker or Kubernetes experience: the resume lists them as skills only.
+- Presenting standard practice as something done in the project.
+
+## Key takeaway
+
+> **Pin the Playwright image to the package version and take everything environment-specific from variables: that removes variables instead of debugging them.**

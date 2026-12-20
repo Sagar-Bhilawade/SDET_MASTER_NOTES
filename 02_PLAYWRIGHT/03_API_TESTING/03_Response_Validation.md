@@ -1,237 +1,274 @@
-# Playwright - Response Validation: Asserting on API Responses
+# Response Validation: Asserting on API Responses
 
-## What This Covers
+## What it is
 
-What to check when an API responds — and how to write assertions that catch real problems without breaking every time the API adds a field.
+Response validation is deciding what to check when an API answers: the status code, the headers, the body values, the shape and types, and the quality of error responses. The goal is a test that fails when the API breaks its contract, and stays green when the API changes in a harmless way, such as adding a field.
 
----
+It solves the "green but useless" test: one that asserts only `200`. It sits at the end of every API test and every API-assisted setup call.
 
-## Why It Matters (Interview Context)
+## Why it matters
 
-The question underneath this topic is: **do you assert meaningfully, or just check for 200?**
+The interviewer is checking: do you assert meaningfully, or just check for 200?
 
-A test that only asserts `status === 200` passes while the API returns garbage. It's counted in your coverage number and catches nothing — which is worse than not having it, because it buys false confidence.
+- **Weak answer:** "I check the status code is 200."
+- **Strong SDET answer adds:** layers (status, headers, values, shape), `toMatchObject` over `toEqual` for stability, shape checks for dynamic values, no assumed array order, actionable error bodies, and schema validation only where the contract is critical.
 
-The senior signal is knowing what to assert *and* what deliberately not to, so tests stay stable as the API evolves.
+## Topic breakdown
 
----
+### How it works, in plain words
 
-## Your 30-Second Interview Answer
+A response has four parts you can check: status, headers, body, and timing. A test that checks only the status proves the request finished, not that the answer is right. Checking everything, an exact match of the whole body, is brittle: when the API adds a harmless field, the test breaks, and people learn to update assertions without reading them. The balanced approach is to assert the **contract**: the fields the test is about, plus the shape and types of the fields consumers rely on, and ignore the rest. Playwright's `expect` supports this with `toMatchObject`, asymmetric matchers (`expect.any(Number)`), and `expect(response).toBeOK()`. [docs: test-assertions]
 
-> "I assert on three layers: status code, response shape, and the specific values I care about. What I deliberately avoid is asserting on the entire response body — that breaks every time someone adds a field, which is a backwards-compatible change that shouldn't fail a test. So I check the contract and the fields under test, not everything the endpoint happens to return."
+### Main subtopics, terms and exact wording
 
----
-
-## Your 2-Minute Deep Answer
-
-> "Response validation has layers, and choosing the right layer is what keeps tests both meaningful and stable.
->
-> **Layer 1: Status and basic checks**
-> ```typescript
-> const response = await request.get('/api/users/1');
->
-> expect(response.status()).toBe(200);
-> expect(response.ok()).toBeTruthy();          // any 2xx
-> ```
->
-> Necessary but nowhere near sufficient. A test that stops here passes while the body is empty or wrong.
->
-> **Layer 2: Headers**
-> ```typescript
-> expect(response.headers()['content-type']).toContain('application/json');
-> ```
->
-> Worth checking on things like content type, caching headers, and security headers. An API that silently switches from JSON to an HTML error page is a real failure mode — status might still be 200 from a proxy.
->
-> **Layer 3: Body values**
-> ```typescript
-> const body = await response.json();
->
-> expect(body.email).toBe('test@example.com');
-> expect(body.role).toBe('admin');
-> expect(body.id).toBeDefined();
-> ```
->
-> Assert the fields your test is actually about.
->
-> **Layer 4: Shape and types**
->
-> This is the one people skip, and it's where contract regressions get caught:
->
-> ```typescript
-> expect(body).toMatchObject({
->   id: expect.any(Number),
->   email: expect.any(String),
->   createdAt: expect.any(String),
-> });
-> ```
->
-> `toMatchObject` is the key choice — it checks the fields you name and ignores everything else. So the test survives the API adding a field, which is a backwards-compatible change, but fails if a field disappears or changes type. That's exactly the sensitivity you want.
->
-> Compare with `toEqual`, which requires an exact match. Use that and every additive API change breaks your suite, and people learn to update assertions reflexively without reading them — which is how assertions get weakened into meaninglessness.
->
-> ---
->
-> **Handling dynamic values:**
->
-> IDs, timestamps, and tokens change every run. Don't assert on the value; assert on the shape.
->
-> ```typescript
-> expect(body.id).toEqual(expect.any(Number));
-> expect(body.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}/);
-> expect(new Date(body.createdAt).getTime()).toBeLessThanOrEqual(Date.now());
-> ```
->
-> That last one is a nice check — the timestamp should exist, parse, and not be in the future.
->
-> ---
->
-> **Arrays and collections:**
->
-> ```typescript
-> const body = await response.json();
->
-> expect(Array.isArray(body.items)).toBeTruthy();
-> expect(body.items.length).toBeGreaterThan(0);
-> expect(body.items[0]).toMatchObject({ id: expect.any(Number), name: expect.any(String) });
-> ```
->
-> **Careful with ordering.** Asserting `body.items[0].name === 'Alpha'` assumes the API returns a stable order. Many don't guarantee it, and then you have a flaky test that looks like an API bug. Either assert the API's documented ordering deliberately, or assert on containment:
->
-> ```typescript
-> expect(body.items.map(i => i.name)).toContain('Alpha');
-> ```
->
-> ---
->
-> **Error responses deserve real assertions too:**
->
-> ```typescript
-> const response = await request.post('/api/users', { data: { email: 'not-an-email' } });
->
-> expect(response.status()).toBe(400);
-> const error = await response.json();
-> expect(error.message).toBeTruthy();          // there IS a message
-> expect(error.field).toBe('email');           // it identifies the problem
-> ```
->
-> An error that returns 400 with an empty body is technically correct and practically useless — the UI has nothing to show the user. Asserting that error responses are *actionable* catches a real category of problem.
->
-> ---
->
-> **Schema validation for critical contracts:**
->
-> For endpoints where the contract really matters, a schema library like Zod gives stronger guarantees than hand-written field checks:
->
-> ```typescript
-> const UserSchema = z.object({
->   id: z.number(),
->   email: z.string().email(),
->   role: z.enum(['admin', 'user', 'viewer']),
-> });
->
-> expect(() => UserSchema.parse(body)).not.toThrow();
-> ```
->
-> This catches type drift and invalid enum values that field-by-field assertions miss. I'd use it on core contracts rather than everywhere — it's more setup, so it should earn its place."
-
----
-
-## What to Assert
+#### Layers of assertion
 
 | Layer | Check | Always? |
-|-------|-------|:---:|
-| Status | Correct code, not just 2xx | ✅ |
-| Headers | Content-type, security headers | ⚠️ Key ones |
-| Values | The fields under test | ✅ |
-| Shape | `toMatchObject` with types | ✅ |
-| Full body | `toEqual` exact match | ❌ Too brittle |
-| Schema | Zod / JSON Schema | ⚠️ Critical contracts |
+|---|---|---|
+| Status | The exact expected code, not just 2xx | Yes |
+| Headers | `content-type`, caching, security headers | Key ones |
+| Values | The fields the test is about | Yes |
+| Shape and types | `toMatchObject` with `expect.any(...)` | Yes |
+| Full body | `toEqual` on the whole body | No, too brittle |
+| Schema | A JSON-schema or schema-library check | Critical contracts only |
+| Timing | Response time against a budget | Only if a budget exists (see non-functional note) |
 
----
+#### Assertion surface
 
-## Your Real Project Example (NielsenIQ)
+| Assertion | Meaning |
+|---|---|
+| `expect(response.status()).toBe(200)` | Exact code |
+| `expect(response.ok()).toBeTruthy()` | Any 2xx |
+| `await expect(response).toBeOK()` | Playwright's built-in 2xx check, prints the body on failure [docs: test-assertions] |
+| `toMatchObject({...})` | Listed fields match; extra fields ignored |
+| `toEqual(...)` | Exact deep equality |
+| `expect.any(Number)` / `expect.any(String)` | Type match for dynamic values |
+| `toContain` / `toHaveLength` | Containment and size |
+| `expect.soft(...)` | Records a failure, keeps going |
+| `expect.poll(...)` | Re-checks an API call until it passes or times out |
 
-**How to frame it:**
+#### Dynamic values
 
-> "The principle I hold to is asserting the contract, not the payload. Using `toMatchObject` rather than `toEqual` means a test checks the fields it cares about and ignores the rest — so the API adding a field doesn't break anything, because that's a backwards-compatible change, but a field disappearing or changing type does fail.
->
-> That distinction matters more than it sounds. With exact-match assertions, every additive API change breaks a batch of tests, and people start updating assertions reflexively without reading them. That's how assertions get quietly weakened until they're checking nothing — and the suite stays green while catching less and less.
->
-> The other thing I'm deliberate about is asserting error responses properly. A 400 with an empty body is technically correct and useless, because the UI has nothing to show the user. Checking that errors are actionable catches a real category of problem that a status-code-only assertion misses entirely.
->
-> Coming from RestAssured, the discipline transfers directly — the syntax differs, the question of what's worth asserting doesn't."
+IDs, timestamps and tokens change every run. Assert the shape: type, regex, or "parses and is not in the future".
 
----
+### When to use it, when not, trade-offs
 
-## Common Interview Questions & Answers
+**Use:** `toMatchObject` for most checks; exact `toEqual` only for small, stable, fully-specified bodies (for example an error object you own); schema checks for contracts other teams or the front end depend on.
 
-### Q1: "What do you assert on an API response?"
+**Do not:** assert whole bodies, array positions that are not documented, or exact generated values.
 
-**A:** "Status code, the specific fields my test is about, and the shape with types. What I avoid is asserting the full body exactly — that breaks whenever someone adds a field, which is backwards-compatible and shouldn't fail a test. `toMatchObject` gives the right sensitivity: catches removals and type changes, ignores additions."
+**Trade-offs:**
+- Loose checks survive API growth but can miss an unexpected extra field (for example a leaked internal field); cover that with a targeted `not.toHaveProperty` check on sensitive data.
+- Schema validation catches type drift but needs setup and maintenance. A library such as Zod or Ajv is not part of the resume skills list, so treat it as optional and not as a claimed skill. TODO(verify): which schema approach (if any) is used on the real project.
+- More assertions means more maintenance; assert what the test is about.
 
-### Q2: "How do you handle dynamic values like IDs and timestamps?"
+### Worked examples and exact surface to remember
 
-**A:** "Assert the shape rather than the value. `expect.any(Number)` for IDs, a regex or date-parse check for timestamps. For timestamps I'll often also check it's not in the future, which catches timezone and clock bugs that a pure format check misses."
+**1. Status, then body.**
 
-### Q3: "A test asserts 200 and passes, but the feature is broken. What went wrong?"
+```typescript
+const response = await request.get('/api/users/1');
+expect(response.status()).toBe(200);
+const body = await response.json();
+expect(body.email).toBe('user@example.com');
+```
 
-**A:** "The assertion isn't doing any real work — it's checking the request completed, not that the response is correct. That's the most common form of test debt I look for in review. Green with a weak assertion is more dangerous than red, because red gets fixed and green gets trusted."
+**Does:** checks the exact code and one business field. **You see:** `Expected: "user@example.com" / Received: ...` if the value is wrong. A bare status check would have passed.
 
-### Q4: "When would you use schema validation?"
+**2. Headers.**
 
-**A:** "For core contracts where drift would be expensive — the endpoints other teams or the frontend depend on. A schema catches type changes and invalid enum values that field-by-field assertions miss. I wouldn't apply it everywhere; it's more setup, so it should earn its place on the endpoints that matter."
+```typescript
+expect(response.headers()['content-type']).toContain('application/json');
+```
 
-### Q5: "How do you test a list endpoint?"
+**Does:** checks the body is JSON; header names are lower-case in `headers()` [docs: class-apiresponse]. **You see:** a failure if a proxy returns an HTML error page with status 200.
 
-**A:** "Type and non-emptiness first, then shape on the elements. The thing to be careful about is ordering — asserting on `items[0]` assumes a stable sort, and many APIs don't guarantee one. That produces a flaky test that looks like an API bug. Unless ordering is part of the documented contract, I'd assert on containment instead."
+**3. Shape and types, ignoring extra fields.**
 
----
+```typescript
+expect(body).toMatchObject({
+  id: expect.any(Number),
+  email: expect.any(String),
+  createdAt: expect.any(String),
+});
+```
 
-## Weak Areas to Watch
+**Does:** requires these fields and types, ignores everything else [docs: test-assertions]. **You see:** a pass if a new field appears; a failure if one disappears or changes type.
 
-❌ **Don't stop at `status === 200`**
-→ Passes while the body is wrong. This is the classic weak assertion.
+**4. Dynamic timestamp.**
 
-❌ **Don't use `toEqual` on full bodies**
-→ Breaks on every additive change and trains people to weaken assertions.
+```typescript
+expect(body.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}/);
+expect(new Date(body.createdAt).getTime()).toBeLessThanOrEqual(Date.now());
+```
 
-❌ **Don't assert exact dynamic values**
-→ IDs and timestamps change. Assert shape.
+**Does:** checks the format and that the time is not in the future. **You see:** a failure for a bad format or clock/timezone bug. Client and server clocks can differ slightly, so allow a small margin if the test environment is remote.
 
-❌ **Don't assume array ordering**
-→ Unless it's a documented contract, that's a flake waiting to happen.
+**5. Arrays without assuming order.**
 
-❌ **Don't skip error response assertions**
-→ An unhelpful error is a real bug the UI can't work around.
+```typescript
+expect(Array.isArray(body.items)).toBeTruthy();
+expect(body.items.length).toBeGreaterThan(0);
+expect(body.items[0]).toMatchObject({ id: expect.any(Number), name: expect.any(String) });
+expect(body.items.map((i: { name: string }) => i.name)).toContain('Alpha');
+```
 
----
+**Does:** checks type, non-empty, element shape, and containment instead of a fixed position. **You see:** stable results even when the API returns items in a different order.
 
-## Key Takeaway for Interview
+**6. Error responses.**
 
-Assert the **contract**, not the payload.
+```typescript
+const response = await request.post('/api/users', { data: { email: 'not-an-email' } });
+expect(response.status()).toBe(400);
+const error = await response.json();
+expect(error.message).toBeTruthy();
+```
 
-The distinction that shows judgement:
+**Does:** checks a 400 comes with a message the UI could show. **You see:** a failure if the error body is empty. Field names such as `error.field` depend on the API; use what the contract defines.
 
-> **"`toMatchObject` over `toEqual`. Adding a field is backwards-compatible and shouldn't fail a test — removing one or changing its type should. Exact-match assertions break on every additive change, and that trains people to update assertions without reading them."**
+**7. Built-in OK check.**
 
-And the one that connects to test quality generally:
+```typescript
+await expect(response).toBeOK();
+```
 
-> **"A test that only asserts 200 is counted in your coverage and catches nothing. Green with a weak assertion is worse than red."**
+**Does:** passes for 200-299; on failure it reports the status and body [docs: test-assertions]. **You see:** a more useful failure message than `ok()` with `toBeTruthy()`.
 
----
+**8. Optional schema check (generic).**
 
-## Checklist
+```typescript
+// Pseudocode shape: validate(body, userSchema) returns errors, or an empty list
+const errors = validate(body, userSchema);
+expect(errors).toEqual([]);
+```
 
-✅ Specific status code asserted, not just `ok()`
-✅ `toMatchObject` for shape, not `toEqual`
-✅ Types asserted with `expect.any()`
-✅ Dynamic values checked by shape, not value
-✅ Array ordering not assumed
-✅ Error responses asserted as actionable
-✅ Schema validation on critical contracts
-✅ Every assertion able to actually fail
+**Does:** shows the idea of a schema check with any library; no specific tool is claimed. **You see:** a list of the field paths that violate the schema.
 
----
+### Broken -> fixed
 
-**Remember:** An assertion that can never fail is a comment with extra steps. 🎯
+**Trap: assert only the status.**
+
+```typescript
+test('gets user', async ({ request }) => {
+  const response = await request.get('/api/users/1');
+  expect(response.status()).toBe(200);
+});
+```
+
+**Does:** passes even if the body is `{}` or the wrong user. **You see:** green, and zero real protection.
+
+**Fixed:** add the fields under test and the shape:
+
+```typescript
+const body = await response.json();
+expect(body).toMatchObject({ id: 1, email: expect.any(String) });
+```
+
+**Does:** fails when the id is wrong or the email is missing or not a string. **You see:** a diff of expected versus received.
+
+**Second trap: `toEqual` on the full body.** Every added field fails the test. Replace with `toMatchObject` on the fields that matter.
+
+### Commands to run
+
+```bash
+npx playwright test api/ --reporter=list     # per-test lines in the console
+npx playwright test --trace on               # keep traces to see responses
+npx playwright show-report                   # open the HTML report
+npx playwright test --update-snapshots       # only if using snapshot assertions
+```
+
+**Does:** run tests and inspect failures [docs: test-cli]. **You see:** the diff of expected versus received in the failure; the trace/report shows request and response details. TODO(verify): whether the trace shows API response bodies for `request`-only tests; check in a real run.
+
+### Manual angle
+
+In Postman or the browser dev tools, read the response and ask: right status, right fields, right types, useful error? Those questions become the layers above. A tester's exploratory eye also spots odd extra data (internal ids, stack traces).
+
+### Automation angle
+
+Automate the contract and the high-risk values; keep tests independent of the order of arrays and of generated values. Best level: API. Use `expect.soft` when several independent checks in one response should all be reported.
+
+### Checklist
+
+- Exact status asserted, not only `ok()`.
+- `toMatchObject` for shape, not `toEqual` for whole bodies.
+- Types with `expect.any(...)`.
+- Dynamic values by shape.
+- No array-order assumption unless documented.
+- Error bodies asserted as useful.
+- Schema check only on critical contracts.
+- Every assertion can actually fail.
+
+### Quick revision points
+
+- Contract, not payload.
+- Status alone proves nothing.
+- `toMatchObject` ignores extras; `toEqual` does not.
+- Dynamic values: assert type or regex.
+- Order is not guaranteed unless documented.
+- A 400 with an empty body is a usability bug.
+
+### Try it (10 minutes)
+
+1. Call a public demo API list endpoint with `request.get`.
+2. Assert status, `Array.isArray`, non-empty, and the shape of `items[0]` with `toMatchObject`.
+3. Change one expected type (for example `expect.any(String)` to `expect.any(Number)`) and watch it fail.
+4. Add a deliberate wrong value to a field assertion and read the failure diff.
+
+**You see:** a readable diff showing which field or type did not match.
+
+## Project example
+
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps. The resume lists "meaningful assertions" as part of that framework.
+
+**How I would set this up (standard practice):** a small helper `expectOk(response)` that checks status and returns the parsed body, `toMatchObject` shapes for each resource kept next to the tests, and error-response checks for each negative case. Schema checks only on contracts shared with other teams.
+
+TODO(verify): the resume says "meaningful assertions" but not how they were applied to API responses or which library, if any, was used for schemas. Removed from the old note: "the most common form of test debt I look for in review" and the Zod example presented as a technique used (Zod is not on the resume). Say the principle, not a history.
+TODO(practice-project): replace the standard-practice example with the real practice project.
+
+## Answer (say this)
+
+> I assert the contract, not the whole payload. For every API response I check the exact status code, the specific fields the test is about, and the shape and types of what consumers depend on, using toMatchObject so an added field does not break the test but a removed or retyped field does. Dynamic values like ids and timestamps I check by type or pattern, and I do not assume array order. I also assert error responses carry a useful message. A test that only checks for 200 passes while the body is wrong, so it adds coverage numbers and no protection. I add schema validation only on critical contracts.
+
+## Common interview Q&A
+
+### Q1: What do you assert on an API response?
+
+Status code, the fields the test is about, and shape with types. Not the entire body: `toMatchObject` catches removals and type changes and ignores harmless additions.
+
+### Q2: How do you handle dynamic values?
+
+By shape: `expect.any(Number)` for ids, a regex or date parse for timestamps, plus a not-in-the-future check, which catches clock and timezone bugs.
+
+### Q3: A test asserts 200 and passes, but the feature is broken. What went wrong?
+
+The assertion proves the request completed, not that the answer is right. Add value and shape assertions. Green with a weak assertion is worse than red, because red gets fixed and green gets trusted.
+
+### Q4: When would you use schema validation?
+
+For critical contracts that other teams or the front end depend on, to catch type drift and invalid enum values. Elsewhere field assertions are enough; schema work needs setup and upkeep.
+
+### Q5: How do you test a list endpoint?
+
+Type, non-empty, shape of an element, and containment. I do not assert `items[0]` unless ordering is documented.
+
+### Q6: Why `toMatchObject` and not `toEqual`?
+
+`toEqual` is an exact match, so any additive change fails the test. `toMatchObject` checks the named fields only.
+
+### Q7: Do you assert the error body?
+
+Yes. A 400 with an empty body is correct but unusable; I check there is a message the UI can show.
+
+## Weak areas to watch
+
+- Stopping at `status === 200`.
+- `toEqual` on whole bodies.
+- Asserting exact generated values.
+- Assuming array order.
+- Skipping error-body assertions.
+- Naming a schema library as a skill when it is not on the resume.
+- Claiming a past review practice or defect the resume does not state.
+
+## Key takeaway
+
+> **Assert the contract, not the payload: exact status, the fields under test, shape and types with `toMatchObject`, and useful error bodies.**

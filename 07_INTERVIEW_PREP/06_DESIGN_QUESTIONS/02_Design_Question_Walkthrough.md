@@ -20,7 +20,7 @@ The design question scores **process, not architecture**. Candidates who skip st
 
 Your real anchors for this answer, from the resume:
 
-- **BASES_PLAYWRIGHT:** Playwright + TypeScript framework with fixtures, API-assisted setup/cleanup, CI feedback loop 40 → 12 min.
+- **BASES_PLAYWRIGHT:** Playwright + TypeScript framework with fixtures, API-assisted setup/cleanup, CI-ready execution.
 - **CIP_LEGACY:** Selenium + Java, 300+ scenarios, ThreadLocal parallel stability, flakiness under 2%.
 
 The worked example below (the greenfield app) is **standard practice, not a claim that you built this exact system**. Say "here's how I'd approach it", and use the anchors above for "I've done a version of this".

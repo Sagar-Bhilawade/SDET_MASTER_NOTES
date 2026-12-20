@@ -1,340 +1,278 @@
-# Playwright - Configuration: playwright.config.ts, forbid-only, retries, reporters
+# Playwright Config (playwright.config.ts)
 
-## What is Configuration?
+## What it is
 
-Playwright configuration is how you define test runner behavior: which browsers to test, timeouts, retries, reporters, CI detection, etc.
+`playwright.config.ts` is the single file that controls how Playwright Test runs: where the tests are, which
+browsers (projects) to use, timeouts, retries, parallelism, reporters, and what to capture on failure. You export it
+with `defineConfig`.
 
-All config lives in `playwright.config.ts` - one central place.
+It solves "everyone runs the tests differently". It is the contract between the tests and the machine that runs
+them, locally and in CI.
 
----
+## Why it matters
 
-## Why It Matters (Interview Context)
+Config questions test whether you think about CI and flakiness, not just writing tests. A good answer shows you set
+behaviour per environment on purpose.
 
-Interviewers ask about config because:
-1. **Shows CI/CD thinking** (retries on CI, forbid-only for QA)
-2. **Demonstrates best practices** (timeout strategy, reporting)
-3. **Explains production readiness** (handles flakiness gracefully)
+- **Weak answer:** "It has the browsers and the base URL."
+- **Strong SDET answer adds:** CI-aware settings (`retries`, `forbidOnly`, `workers`), what a retry does and does not hide, the trace and report settings that make CI failures debuggable, and where timeouts apply (test, expect, action, navigation).
 
-Good config = tests pass reliably. Bad config = tests flake unexpectedly.
+## Topic breakdown
 
----
+### How it works, in plain words
 
-## Your 30-Second Interview Answer
+Playwright loads the config file before running anything. Top-level options apply to the whole run; `use` holds
+options that apply to each test's browser context and page, such as `baseURL` and `trace`; `projects` repeat the
+tests with different settings, such as a browser or an environment. Settings are plain values, so you can read
+`process.env` to change them between local and CI. A project can override anything in `use`. One config file means the
+same tests behave the same way for everyone, and the only differences are the ones you wrote down.
 
-> "Playwright config is the control center. forbid-only prevents test.only() from merging, retries handle flakiness on CI, reporters generate HTML reports. At NielsenIQ, we set forbid-only: true on CI, retries: 2 on CI only, reporters to generate artifacts. Config is environment-aware using process.env.CI."
+### Main subtopics, terms and exact wording
 
----
+#### Core options
 
-## Your 2-Minute Deep Answer
+| Option | Level | What it does | Default |
+|---|---|---|---|
+| `testDir` | top | Folder searched for tests | config file's folder |
+| `projects` | top | Run tests under several setups (browsers, envs) | one default project |
+| `retries` | top | Re-run a failed test this many times | 0 |
+| `forbidOnly` | top | Fail the run if `test.only` is present | false |
+| `workers` | top | Parallel worker processes | about half the CPU cores |
+| `fullyParallel` | top | Run tests inside a file in parallel too | false |
+| `timeout` | top | Per-test timeout | 30 seconds |
+| `expect.timeout` | top (`expect`) | Per web-first assertion timeout | 5 seconds |
+| `reporter` | top | Output format(s) | `list` locally, `dot` on CI |
+| `webServer` | top | Start the app before tests | none |
+| `baseURL` | `use` | Prefix for `page.goto('/path')` | none |
+| `trace` | `use` | When to record a trace | off |
+| `screenshot` | `use` | When to take screenshots | off |
+| `video` | `use` | When to record video | off |
+| `actionTimeout` | `use` | Per action (`click`, `fill`) | none (waits up to test timeout) |
+| `navigationTimeout` | `use` | Per navigation (`goto`) | none |
 
-> "playwright.config.ts is your test infrastructure as code.
->
-> **The Problem Without Configuration:**
->
-> Everyone runs tests differently:
-> - Dev runs 1 retry, CI runs 0
-> - Dev sees console output, CI has no reports
-> - Dev tests Chrome, CI tests Chrome/Firefox/Safari
-> - Dev has 30s timeout, CI has 10s timeout
-> - Inconsistent behavior, hard to debug
->
-> **The Solution: playwright.config.ts**
->
-> ```typescript
-> // playwright.config.ts
-> export default defineConfig({
->   // 1. WHICH TESTS TO RUN
->   testDir: './tests',
->   testMatch: '**/*\\.spec\\.ts',
->
->   // 2. BROWSERS
->   projects: [
->     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
->     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
->     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
->   ],
->
->   // 3. TIMEOUTS
->   use: {
->     navigationTimeout: 30000,
->     actionTimeout: 10000,
->   },
->
->   // 4. RETRIES (Flakiness Handling)
->   retries: process.env.CI ? 2 : 0,  // Retry on CI, not local
->
->   // 5. FORBID-ONLY (Prevent Accidental test.only)
->   forbidOnly: !!process.env.CI,  // Error if test.only() on CI
->
->   // 6. WORKERS (Parallelization)
->   workers: process.env.CI ? 1 : undefined,  // 1 worker on CI (safer), default locally
->
->   // 7. REPORTERS (Test Output)
->   reporter: [
->     ['html'],  // HTML report
->     ['json', { outputFile: 'test-results.json' }],
->     ['junit', { outputFile: 'junit.xml' }],  // For CI
->   ],
->
->   // 8. DEBUGGING (Captures)
->   use: {
->     screenshot: 'only-on-failure',
->     video: 'retain-on-failure',
->     trace: 'on-first-retry',
->   },
-> });
-> ```
->
-> **Key Configuration Concepts:**
->
-> **1. RETRIES (Flakiness Management)**
->
-> ```typescript
-> retries: process.env.CI ? 2 : 0
-> ```
->
-> Why?
-> - Local dev: 0 retries. Fail fast, debug immediately.
-> - CI: 2 retries. Handle flakiness gracefully (network latency, timing).
->
-> Pattern:
-> ```
-> Test fails → Retry 1 → If still fails → Retry 2 → If still fails → Mark failed
-> ```
->
-> **2. FORBID-ONLY (Prevent Accidental test.only())**
->
-> ```typescript
-> forbidOnly: !!process.env.CI
-> ```
->
-> Problem: Dev adds test.only() for debugging, forgets to remove, commits it.
-> CI runs only THAT test, thinks all tests pass.
-> Later, main branch test suite is broken.
->
-> Solution: forbid-only: true on CI
-> If anyone commits test.only(), CI fails immediately with error:
-> \"test.only() is not allowed on CI\"
->
-> Dev fixes it, re-runs. Done.
->
-> **3. WORKERS (Parallel Execution)**
->
-> ```typescript
-> workers: process.env.CI ? 1 : 4  // 1 worker on CI (stability), 4 local (speed)
-> ```
->
-> Why different settings?
-> - Local: Faster feedback. Use multiple workers.
-> - CI: Stability matters. Use 1 worker to avoid resource contention.
->
-> Actually, modern CI has plenty of power. This is optional optimization.
->
-> **4. REPORTERS (Test Results)**
->
-> ```typescript
-> reporter: [
->   ['html'],  // HTML report (view in browser)
->   ['json'],  // JSON (parse programmatically)
->   ['junit'],  // JUnit XML (for Jenkins, etc.)
->   ['dot'],   // Console output (minimal)
-> ]
-> ```
->
-> Which to use?
-> - Local: 'html' (pretty, clickable) + 'dot' (quick feedback)
-> - CI: 'html' (artifact), 'junit' (integrate with CI), 'json' (custom tools)
->
-> **5. TIMEOUT CONFIGURATION**
->
-> ```typescript
-> use: {
->   navigationTimeout: 30000,  // How long to wait for page.goto()
->   actionTimeout: 10000,      // How long to wait for click(), fill()
-> }
-> ```
->
-> These are GLOBAL defaults. You can override per test:
-> ```typescript
-> test.setTimeout(60000);  // This test gets 60s
-> ```
->
-> **6. BASE URL (For Tests)**
->
-> ```typescript
-> use: {
->   baseURL: process.env.BASE_URL || 'http://localhost:3000',
-> }
-> ```
->
-> Then in tests:
-> ```typescript
-> await page.goto('/login');  // Becomes http://localhost:3000/login
-> ```
->
-> **At NielsenIQ:**
-> ```typescript
-> export default defineConfig({
->   testDir: './tests',
->   testMatch: '**/*\\.spec\\.ts',
->
->   projects: [
->     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
->     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
->   ],
->
->   use: {
->     baseURL: process.env.BASE_URL || 'http://localhost:3000',
->     navigationTimeout: 30000,
->     actionTimeout: 10000,
->     screenshot: 'only-on-failure',
->     video: 'retain-on-failure',
->     trace: 'on-first-retry',
->   },
->
->   retries: process.env.CI ? 2 : 0,
->   forbidOnly: !!process.env.CI,
->   workers: process.env.CI ? 1 : 4,
->
->   reporter: [
->     ['html'],
->     ['json', { outputFile: 'test-results/results.json' }],
->     ['junit', { outputFile: 'test-results/junit.xml' }],
->   ],
-> });
-> ```
->
-> **Result:**
-> - ✅ Consistent behavior everywhere (local, CI)
-> - ✅ Retries handle flakiness automatically
-> - ✅ forbid-only catches mistakes
-> - ✅ HTML reports for debugging
-> - ✅ JUnit XML for CI integration"
+Defaults above are from the official docs; confirm any you quote for your version [docs: test-configuration, test-use-options].
 
----
+#### Trace, screenshot and video values
 
-## Key Configuration Options
+| Option | Common values |
+|---|---|
+| `trace` | `'on-first-retry'` (a good CI default), `'retain-on-failure'`, `'on'`, `'off'` |
+| `screenshot` | `'only-on-failure'`, `'on'`, `'off'` |
+| `video` | `'retain-on-failure'`, `'on-first-retry'`, `'on'`, `'off'` |
 
-| Option | Default | CI Value | Why |
-|--------|---------|----------|-----|
-| **retries** | 0 | 2 | Handle flakiness on CI |
-| **forbidOnly** | false | true | Prevent test.only() accidents |
-| **workers** | CPU count | 1 | Stability on CI |
-| **timeout** | 30s | Same | Consistent across environments |
-| **screenshot** | off | only-on-failure | Debug failures |
-| **trace** | off | on-first-retry | Detailed failure logs |
+#### Reporters
 
----
+| Reporter | Use |
+|---|---|
+| `html` | Browsable report for people |
+| `junit` | XML that Jenkins and Azure DevOps understand |
+| `json` | Machine-readable results |
+| `list` / `dot` / `line` | Console output |
+| `github` | Annotations in GitHub Actions |
 
-## Your Real Project Example (NielsenIQ)
+### When to use it, when not, trade-offs
 
-**playwright.config.ts:**
+**Use:** one config for everything, with CI differences driven by `process.env.CI`.
+
+**Do not:** scatter command-line flags across scripts, or create several near-identical config files. Use projects instead.
+
+**Trade-offs:**
+- Retries make a suite green but can hide real flakiness. A test that fails and then passes on retry is reported as **flaky**, not passed, so watch that number instead of ignoring it.
+- `workers: 1` on CI is safe but slow; more workers are faster but need an environment that can handle them.
+- Recording trace and video costs disk and time; `on-first-retry` or `retain-on-failure` keeps the cost low.
+
+### Worked examples and exact surface to remember
+
+**1. A CI-aware config.**
+
 ```typescript
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: '**/*.spec.ts',
-
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 2 : undefined,
+  reporter: [['html'], ['junit', { outputFile: 'results/junit.xml' }]],
+  use: {
+    baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+  },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
   ],
-
-  use: {
-    baseURL: process.env.BASE_URL || 'http://localhost:3000',
-    navigationTimeout: 30000,
-    actionTimeout: 10000,
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
-    trace: 'on-first-retry',
-  },
-
-  retries: process.env.CI ? 2 : 0,
-  forbidOnly: !!process.env.CI,
-  workers: process.env.CI ? 1 : 4,
-
-  reporter: [
-    ['html', { outputFolder: 'playwright-report' }],
-    ['json', { outputFile: 'test-results/results.json' }],
-    ['junit', { outputFile: 'test-results/junit.xml' }],
-  ],
-
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-  },
 });
 ```
 
-**Result:**
-- Local: 4 workers, 0 retries, fast feedback
-- CI: 1 worker, 2 retries, stable, HTML/JUnit reports
-- forbid-only prevents test.only() mistakes
-- Base URL keeps tests clean (no hardcoded URLs)
+**Does:** forbids `test.only` on CI, retries twice only on CI, writes an HTML and a JUnit report, records a trace on the first retry, and runs two browser projects [docs: test-configuration]. **You see:** on CI a committed `test.only` makes the run fail with an error, and a flaky test shows as "flaky" in the report with a trace attached.
 
----
+**2. Starting the app with `webServer`.**
 
-## Common Interview Questions & Answers
+```typescript
+webServer: {
+  command: 'npm run dev',
+  url: 'http://localhost:3000',
+  reuseExistingServer: !process.env.CI,
+},
+```
 
-### Q1: "Why forbid-only on CI?"
+**Does:** starts the dev server before tests and waits for the URL to respond [docs: test-webserver]. **You see:** tests run against a live app without a manual start; locally an already-running server is reused.
 
-**A:** "Developer adds test.only() for local debugging, commits by accident. CI runs only that test, passes. Main branch test suite is actually broken. forbidOnly: true catches this immediately with an error."
+**3. Timeouts at four levels.**
 
-### Q2: "Why different retry counts locally vs CI?"
+```typescript
+export default defineConfig({
+  timeout: 30_000,              // whole test
+  expect: { timeout: 5_000 },   // each web-first assertion
+  use: { actionTimeout: 10_000, navigationTimeout: 30_000 },
+});
+// one test only:
+test('slow report', async ({ page }) => {
+  test.setTimeout(90_000);
+});
+```
 
-**A:** "Local: fail fast for quick debugging. CI: 2 retries because CI has network latency, resource contention. If test fails consistently (real bug), it fails after retries. If it's timing flakiness, retries fix it."
+**Does:** sets the test, assertion, action and navigation limits, and overrides the test limit for one test. **You see:** a timeout message that names which limit was hit.
 
-### Q3: "What's the difference between trace and video?"
+**4. Per-project overrides.**
 
-**A:** "Video is a browser recording (what user sees). Trace is a complete execution log (every action, network call, assertion). Video is easier to understand, trace is more detailed. Both on-first-retry for debugging failures."
+```typescript
+projects: [
+  { name: 'staging', use: { baseURL: 'https://staging.example.com' } },
+  { name: 'mobile', use: { ...devices['Pixel 7'] } },
+],
+```
 
-### Q4: "Why configure baseURL in config instead of hardcoding in tests?"
+**Does:** runs the tests under different settings from one config. **You see:** each test appears once per project in the report.
 
-**A:** "Flexibility. Same tests run against localhost, staging, prod. Just change baseURL. Tests stay clean - no URL logic. Also easier to parallelize (each test environment has its own config)."
+### Broken -> fixed
 
-### Q5: "Should you use different reporters for local vs CI?"
+**Trap: two `use` blocks in the same config.**
 
-**A:** "Yes. Local: HTML (pretty, browsable). CI: JUnit (integrates with CI systems), JSON (custom tools). HTML is great for debugging locally but heavy on CI."
+```typescript
+export default defineConfig({
+  use: { navigationTimeout: 30000, actionTimeout: 10000 },
+  // ...
+  use: { screenshot: 'only-on-failure', trace: 'on-first-retry' },  // replaces the first
+});
+```
 
----
+**Does:** a repeated key in an object keeps only the last value. **You see:** the timeouts silently disappear, because the second `use` replaces the first.
 
-## What You Should Be Ready to Explain
+**Fixed:** put everything in one `use` object.
 
-✅ Why retries are environment-aware (CI vs local)  
-✅ forbid-only prevents accidents  
-✅ Reporter strategy (HTML, JUnit, JSON)  
-✅ Timeout configuration  
-✅ Why baseURL matters  
-✅ Your config strategy at NielsenIQ  
+**Second trap: relying on retries to hide a flaky test.** The report marks it flaky; fix the cause, such as the wrong wait, shared data or an environment issue, instead of raising `retries`.
 
----
+### Commands to run
 
-## Weak Areas to Watch
+```bash
+npx playwright test                              # run with the config
+npx playwright test --project=chromium           # one project
+npx playwright test --retries=0                  # override retries for a debugging run
+npx playwright test --reporter=list              # override the reporter
+npx playwright test --trace on                   # force traces for this run
+npx playwright show-report                       # open the last HTML report
+npx playwright test -c playwright.ci.config.ts  # use another config file
+```
 
-❌ **Don't ignore:** forbid-only on CI  
-→ **Reality:** Catches test.only() accidents
+**Does:** override config values from the command line for one run [docs: test-cli]. **You see:** command-line flags win over the config for that run only.
 
-❌ **Don't set:** High retries locally  
-→ **Reality:** Fail fast during development
+### Manual angle
 
-❌ **Don't hardcode:** URLs in tests  
-→ **Reality:** Use baseURL for flexibility
+A manual tester follows a test plan that fixes the environment, browser and data first. The config is that plan written
+as code, so every run starts from the same conditions.
 
-❌ **Don't skip:** Video/trace on failures  
-→ **Reality:** Essential for debugging CI failures
+### Automation angle
 
----
+Keep one config, vary it with environment variables and projects, and make failures debuggable by default (trace on
+first retry, report artifacts). Best level: config is part of CI; the pipeline should publish the HTML report and traces
+as artifacts.
 
-## Key Takeaway for Interview
+### Checklist
 
-Configuration is how you standardize test behavior across environments. Good config makes tests reliable and debuggable.
+- One `use` block; no duplicate keys.
+- `forbidOnly` and `retries` driven by `CI`.
+- `baseURL` from an environment variable.
+- Trace on first retry, screenshot on failure.
+- `html` for people, `junit` for the CI system.
+- `webServer` instead of a manual or hook-started server.
 
-**At NielsenIQ:** Your config prevents mistakes (forbid-only), handles flakiness (retries), and provides debugging tools (traces).
+### Quick revision points
 
-**Your competitive edge:** Configuration is infrastructure thinking, not just test writing. ✨
+- `forbidOnly: !!process.env.CI` stops an accidental `test.only`.
+- A retried-then-passed test is "flaky", not "passed".
+- `use` is per test context; top level is per run.
+- Test timeout 30 s and expect timeout 5 s are different things.
+- `webServer` starts the app.
+- CLI flags override the config for one run.
 
----
+### Try it (10 minutes)
 
-**Remember:** One config file, consistent behavior everywhere. 🎯
+1. Run `npm init playwright@latest` and open the generated `playwright.config.ts`.
+2. Add `forbidOnly: !!process.env.CI`, then add a `test.only` and run with `CI=true npx playwright test`.
+3. Set `retries: 2`, make a test fail on its first attempt only (a counter outside the test), and open the HTML report.
+4. Add `trace: 'on-first-retry'` and open the trace from the report.
+
+**You see:** the run fails when `test.only` exists under `CI=true`, and a retried test is labelled flaky with a trace attached.
+
+## Project example
+
+**REAL (resume):** BASES_PLAYWRIGHT_AUTOMATION (Jan 2025 - present): a Playwright TypeScript UI E2E framework with API-assisted data setup/cleanup, reusable fixtures, meaningful assertions, review gates for AI-assisted drafts, and CI-ready execution on Azure DevOps.
+
+**How I would set this up (standard practice):** one config, `forbidOnly` and `retries` tied to `CI`, `baseURL` from an environment variable, trace on first retry, HTML plus JUnit reports published as CI artifacts.
+
+TODO(verify): the exact config values in BASES_PLAYWRIGHT (retries, workers, reporters). The resume says CI-ready execution on Azure DevOps, not the settings. The old note listed `retries: 2` on CI, `workers: 1`, JSON and JUnit reporters as "at NielsenIQ"; none are on the resume, so they were removed.
+TODO(practice-project): replace the standard-practice example with the real practice project.
+
+## Answer (say this)
+
+> The Playwright config is one file that decides how tests run, and I make it CI-aware. `forbidOnly` fails the build if someone commits a `test.only`, and retries are on only in CI. A test that passes on retry is reported as flaky, so retries buy stability but I still fix the cause. I turn on traces for the first retry and publish the HTML and JUnit reports as artifacts, so failures are debuggable. Base URL comes from an environment variable, and different browsers or environments are projects. In my Playwright framework, CI-ready execution runs through Azure DevOps, which is why I keep the config CI-aware.
+
+## Common interview Q&A
+
+### Q: Why `forbidOnly` on CI?
+
+A committed `test.only` would run a single test and let the pipeline look green. `forbidOnly: !!process.env.CI`
+makes the run fail instead.
+
+### Q: Why retries only on CI?
+
+Locally you want a fast failure to debug. On CI, retries absorb occasional infrastructure noise, but a test that passes
+on retry is marked flaky, so I track and fix it.
+
+### Q: Trace or video?
+
+A trace has the actions, DOM snapshots, network and console, and you can step through it. Video is just the recording.
+I use trace on first retry as the default.
+
+### Q: What timeouts exist?
+
+Test timeout (30 s default), assertion timeout (5 s), and optional action and navigation timeouts. There is no default
+action timeout, so a stuck action waits until the test timeout.
+
+### Q: How do you run against several environments?
+
+`baseURL` from an environment variable, or one project per environment, so the same tests run unchanged.
+
+### Q: How does the app start in CI?
+
+The `webServer` option starts it and waits for the URL, instead of a manual step or a hook.
+
+### Q: Where do reports come from?
+
+Reporters in the config: HTML for people, JUnit for the CI system, and they are published as pipeline artifacts.
+
+## Weak areas to watch
+
+- Duplicate `use` blocks, so the first silently disappears.
+- Using retries to hide flakiness without tracking the flaky count.
+- Hard-coded URLs in tests instead of `baseURL`.
+- Not recording traces or reports in CI.
+- Confusing the test timeout with the assertion timeout.
+- Quoting exact CI settings you cannot show from your own project.
+
+## Key takeaway
+
+> **One config, driven by environment: `forbidOnly` and retries on CI, traces and reports for debugging, projects for browsers and environments.**

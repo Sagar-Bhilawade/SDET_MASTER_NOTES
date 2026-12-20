@@ -34,7 +34,7 @@ gate → run in CI. That's the example I give for almost every question below.
 
 ## 6. Common interview Q&A
 
-**Q1. How do you use AI in your testing?** Analysis and drafting: story/PR analysis, scenario
+**Q1. How do you use AI in your testing?** Analysis and drafting: story/PR analysis, a first draft of acceptance criteria, scenario
 brainstorming, Playwright drafts, locator exploration, failure triage, bug-report cleanup. Reviewed
 before it enters the suite.
 
@@ -61,7 +61,8 @@ workflow, not MCP.
 locators and a review process; self-healing can hide real UI regressions.
 
 **Q8. Does AI replace testers?** No. It removes boilerplate; risk judgement, domain knowledge,
-exploratory thinking and release confidence remain human.
+exploratory thinking and release confidence remain human. My time goes to the high-value areas:
+deep integration testing, security analysis and the user experience.
 
 **Q9. How do you measure the gain?** Drafting and maintenance time against baseline — about 30% on
 BASES_PLAYWRIGHT. I don't claim it improves product quality by itself.
@@ -84,9 +85,17 @@ boilerplate, stronger reasoning for analysis/debugging.
 **Q15. Show me a prompt.** Role + task + only-relevant context + constraints ("don't invent, list unknowns")
 + output table + one existing test as style example.
 
+**Q16. Have you worked with agentic or multi-agent workflows?** Awareness, not production. I understand
+the shape: one agent reads the Jira story and extracts scenarios, a second drafts scripts in our
+framework's style, and a human review gate sits before anything merges. Frameworks like LangChain or
+Microsoft Agent Framework exist to orchestrate that. I haven't built or run one in production. My
+hands-on is Copilot Chat and Playwright CLI workflows with a review gate.
+
 ## 7. Weak areas to watch
 
 - Name-dropping tools without a workflow.
+- The two bad extremes: "I don't use AI" (sounds outdated) and "AI does all my work" (sounds careless).
+  The right answer sits between: AI assists, I review and own the decisions.
 - Overclaiming (agents, self-healing, MCP as a resume skill).
 - Forgetting the review gate and privacy in the answer.
 - No number: always have "about 30% on drafting/maintenance" ready, and say what it measures.

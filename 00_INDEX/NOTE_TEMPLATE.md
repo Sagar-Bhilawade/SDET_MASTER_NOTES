@@ -1,15 +1,16 @@
 # Note Templates
 
-> **Draft for Sagar's review (2026-12-15, Topic breakdown made deeper the same day).** Two templates only. Pick by what the note is for.
+> **Draft for Sagar's review (2026-12-15, Topic breakdown made deeper the same day).** Three templates. Pick by what the note is for.
 
 | Template | Used for | Folders |
 |----------|----------|---------|
 | **A. Technical note** | Topic notes | 01–06, 11, 12 |
 | **B. Delivery note** | Spoken scripts: self-intro, project stories, HR and salary, company-specific prep, communication, design questions, behavioral stories | 07 |
+| **C. Practical drill** | Things you do live: coding, SQL, code review, live UI and API tests, take-home, locators | 10 |
 
-**Not converted** (no 30s/2min split, own format): `08_QUICK_REVISION` (cheatsheets; they mirror the notes' answers and never contradict them), `09_EXTERNAL_REFS`, `10_PRACTICAL_ROUNDS`.
+**Not converted** (no 30s/2min split, own format): `08_QUICK_REVISION` (cheatsheets; they mirror the notes' answers and never contradict them) and `09_EXTERNAL_REFS`.
 
-## Rules for both
+## Rules for A and B
 
 - ONE answer per note: about 45 seconds, **100-110 words, never more**. Longer and the
   interviewer gets bored or cuts in. Depth belongs in the Q&A and follow-ups.
@@ -144,3 +145,54 @@ There is no topic to explain here. The Answer *is* the note.
 ## Key takeaway
 - One line that must land
 ```
+
+---
+
+## Template C: practical drill
+
+For notes you practise by doing, not by explaining: you cover the answer, solve it in the time limit, then compare. There is no "What it is", "Why it matters", spoken Answer, "Try it" or "Key takeaway". The task itself is the start of the note.
+
+````markdown
+# <Round or topic>
+
+One line: how to use this file (cover the answer, solve it aloud in 5-10 minutes, then compare).
+
+## Schema or setup            (SQL, locators, API drills only: the tables, the HTML or the base URL, with sample data)
+
+## Problems                   (or "## Drills", or "## Gotchas")
+
+### N. <Title>
+- **Task:** the prompt exactly as an interviewer would say it, with a tiny example input and output
+- **Say first:** the clarifying questions and the approach, 2-3 lines, with the complexity
+- **TypeScript:** complete, correct solution in a ```typescript block      (TypeScript FIRST)
+- **Java:** complete, correct solution in a ```java block                  (second)
+  **Does:** ... **You see:** ...   under every code block, with a hand-traced result
+- **Edge cases:** one line (empty, one item, duplicates, NULLs, case, unicode, negatives)
+- **What they check / common mistakes:** one or two lines
+
+## Drill order
+1. The three problems to redo first
+````
+
+### Variants (same spirit, different labels)
+| Note type | Use |
+|-----------|-----|
+| SQL | Task, Say first (NULLs, ties, duplicates), `sql` block, Does/You see with the exact result rows traced against the sample data, dialect line (PostgreSQL by default, MySQL and Oracle in one line) |
+| Locators | HTML snippet, Task, Locator (Playwright first, Selenium second), Does/You see, Why not the alternative |
+| Code review | Task ("review this"), Code, What is wrong (numbered), Fixed version, How to say it aloud, What they check |
+| Debug drills | Symptom, Cause, Fix with code |
+| Idioms and gotchas | Question (a one-line probe), Answer, a broken -> fixed pair with Does/You see, What they check |
+| Take-home | Task, Questions to send first, Scope it (build or skip table), Folder structure, README must-haves, Time plan, What reviewers check |
+| Method note (for example the 5-step approach) | Title, the method with a one-line example per step, a say-it-aloud script, common mistakes |
+
+### Rules for Template C
+- **TypeScript first, Java second**, because the stack is Playwright-first.
+- **Every code block gets a "Does / You see" line**, written by tracing the code by hand on a small input.
+- **Never claim a result was run.** The notes session only writes; Sagar runs the code while studying and reports.
+- **No project claims and no metrics** ("at X we did..."). Drills are generic; stories belong in folder 07.
+- **Neutral names** (Alex, user@example.com), never Sagar or an employer name.
+- **Dialects:** say which one a query targets. Default to PostgreSQL, with the MySQL and Oracle variant in one line.
+- **Anything unsure gets `TODO(verify)`.**
+- **A found bug becomes a plain trap line.** Do not write "an earlier version of this note was wrong".
+- **Keep every problem** the old note had; add a missing common variant only if it is clearly standard.
+

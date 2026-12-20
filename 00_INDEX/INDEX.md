@@ -26,7 +26,7 @@ foundation  →  tools  →  application  →  practice  →  seniority  →  de
 | **07** | INTERVIEW_PREP | Packaging it for delivery |
 | **08** | QUICK_REVISION | Revision layer — round-based cheat sheets + living weak-spots file |
 | **09** | EXTERNAL_REFS | Borrowed PDFs — read from, never copy. Gitignored |
-| **10** | PRACTICAL_ROUNDS | Live/practical rounds — coding, SQL, locators, code review, live UI/API, take-home |
+| **10** | PRACTICAL_ROUNDS | Practical drills (Template C): coding, SQL, locators, code review, live UI/API, take-home. Task, say first, TypeScript then Java, what they check |
 | **11** | AI_IN_TESTING | AI-assisted QA workflows, agents, story/PR analysis, automation drafting |
 | **12** | TESTING_AI_SYSTEMS | Testing products with AI inside: RAG, LLM evaluation, DeepEval/Ragas, safety, agents, data/statistical models |
 
@@ -87,7 +87,7 @@ manual + automation testing make them fair game.
 
 ---
 
-## 02_PLAYWRIGHT — Track 1 (40) 🚧
+## 02_PLAYWRIGHT — Track 1 (40) ✅
 
 ### 01_BASICS (13) ✅
 Converted to Template A on 2026-12-15, Topic breakdown redone to the deeper template the same day and checked against the official Playwright docs and a Playwright 1.66 run (one 100-110 word answer per note; project examples tagged `TODO(verify)` / `TODO(practice-project)` where the resume does not back them).
@@ -108,7 +108,7 @@ Converted to Template A on 2026-12-15, Topic breakdown redone to the deeper temp
 | 12 | Clock And Time-Dependent Testing | browser clock control, date/timer testing, browser-time vs server-time boundary |
 | 13 | Page Evaluate, Handles, And Init Scripts | browser-vs-test context, page/locator evaluate, JSHandle, init scripts, browser-side toolkit and recipes, bypass risk |
 
-### 02_FRAMEWORK (12)
+### 02_FRAMEWORK (12) ✅
 | # | Note | Covers |
 |---|------|--------|
 | 01 | Framework Design | Architecture as decisions, separation of concerns |
@@ -124,7 +124,7 @@ Converted to Template A on 2026-12-15, Topic breakdown redone to the deeper temp
 | 11 | Visual Testing | Screenshot comparison, baseline environment problem |
 | 12 | Fixtures, Hooks, And Auth Setup Practical | `base.extend`, `use()`, scopes, storage state, API token fixture |
 
-### 03_API_TESTING (5)
+### 03_API_TESTING (5) ✅
 | # | Note | Covers |
 |---|------|--------|
 | 01 | APIRequestContext | Built-in client, **request vs page.request** |
@@ -133,7 +133,7 @@ Converted to Template A on 2026-12-15, Topic breakdown redone to the deeper temp
 | 04 | API Non-Functional Testing | Response time, auth/security, error quality, schema stability, invalid type handling |
 | 05 | API Auth Token Management | Bearer token fixture, expiry refresh, `request` vs `page.request`, storage-state boundary |
 
-### 04_TYPESCRIPT (4)
+### 04_TYPESCRIPT (4) ✅
 | # | Note | Covers |
 |---|------|--------|
 | 01 | TypeScript Basics | Types, unions for test data, unknown vs any |
@@ -141,7 +141,7 @@ Converted to Template A on 2026-12-15, Topic breakdown redone to the deeper temp
 | 03 | Generics | Typed API client, constraints, `as T` isn't validation |
 | 04 | Async/Await | **The forgotten `await`**, no-floating-promises |
 
-### 05_CICD_AND_EXECUTION (6)
+### 05_CICD_AND_EXECUTION (6) ✅
 | # | Note | Covers |
 |---|------|--------|
 | 01 | GitHub Actions | Workflow, caching, sharding, `if: always()` |
@@ -302,14 +302,13 @@ topic-first format in his own words. See `09_EXTERNAL_REFS/README.md`.
 
 ## 10_PRACTICAL_ROUNDS — Live / Practical Rounds (22) ✅
 
-Tool-agnostic where possible; both stacks where it matters. The "do it in front of me"
-rounds — the ones you can't bluff. Organized into subfolders per round type.
+The "do it in front of me" rounds. Written as drills (Template C in `00_INDEX/NOTE_TEMPLATE.md`): cover the answer, solve it aloud, then compare. Each problem is a task, what to say first, a TypeScript solution then Java, edge cases and what they check. Code is traced by hand, not run; the `TODO(verify)` tags mark what needs checking while you study.
 
 ### 01_CODING_ROUNDS (7)
 | # | Note | Covers |
 |---|------|--------|
 | 01 | Approach & the Meta-Skill | The 5-step method; **test your own solution** out loud |
-| 02 | String Problems | Reverse, palindrome, first-unique, anagram, compression + edge cases |
+| 02 | String Problems | 11 drills: reverse, palindrome, first-unique, anagram, compression + edge cases |
 | 03 | Array & Collection Problems | Two-sum, dedup, missing number, group-by; brute-force→map |
 | 04 | Counting & HashMap Problems | The count-with-a-map template; the highest-value pattern |
 | 05 | Logic & Number Problems | FizzBuzz, primes (√n), Fibonacci, digit manipulation, overflow |
@@ -346,7 +345,7 @@ rounds — the ones you can't bluff. Organized into subfolders per round type.
 | 01 | Take-Home Assignment | Scope tight, build well; README is half the grade |
 
 ### 07_LOCATORS_MASTERY (6)
-The in-depth locator guide — CSS, XPath, and finding elements in practice. Interview-tested.
+Locator drills: given HTML, write the locator (Playwright first, Selenium second), plus debugging drills.
 
 | # | Note | Covers |
 |---|------|--------|

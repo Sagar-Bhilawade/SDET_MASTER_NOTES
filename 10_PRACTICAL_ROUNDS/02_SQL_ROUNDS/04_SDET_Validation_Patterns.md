@@ -1,138 +1,308 @@
-# SDET Database Validation Patterns
+# SQL Drill: Database Validation Patterns
 
-## What it is
+**How to use:** cover the Query and the result, write the query yourself in 5 minutes, then compare. Result rows below were traced by hand on the sample data, not executed. Queries target PostgreSQL; MySQL and Oracle differences are marked in one line. Each query is written so that an assertion is easy: "expect 0 rows", "expect exactly 1 row", or "expect this value". Table aliases are written without `AS` (Oracle rejects `AS` before a table alias). `:name` marks a bind parameter.
 
-The SQL an SDET actually writes on the job — not abstract puzzles, but the queries you run to *validate that the application did the right thing*: did the UI action persist correctly, are there orphaned records, do the counts reconcile, did the batch job complete. This is where your two years of legacy DB validation becomes an interview asset.
+## Schema
 
----
+```sql
+CREATE TABLE customers (id INT PRIMARY KEY, name VARCHAR(50));
+CREATE TABLE orders (
+  id INT PRIMARY KEY, customer_id INT, amount DECIMAL(10,2), status VARCHAR(20),
+  created_at TIMESTAMP, updated_at TIMESTAMP, cancelled_at TIMESTAMP,
+  refund_status VARCHAR(20));
+CREATE TABLE products (id INT PRIMARY KEY, name VARCHAR(50), price DECIMAL(10,2));
+CREATE TABLE order_items (order_id INT, product_id INT, quantity INT);
+CREATE TABLE users (id INT PRIMARY KEY, email VARCHAR(100), status VARCHAR(20));
+CREATE TABLE daily_summary (summary_date DATE PRIMARY KEY, processed_at TIMESTAMP);
 
-## Why it matters
+INSERT INTO customers VALUES (1,'Asha'), (2,'Ben'), (3,'Chitra');
 
-When an interviewer asks "how do you validate at the database level?", they're separating testers who only click the UI from engineers who verify the *whole path* — UI action → API → database. The second kind catches bugs the UI hides (a value silently truncated, a status not updated, a duplicate created). Framing your SQL as *validation* rather than *querying* is what makes it senior. It ties directly to [Database Testing Strategy](../../03_SELENIUM_JAVA/05_SQL_AND_DB/02_Database_Testing_Strategy.md).
+INSERT INTO orders VALUES
+ (201,1,500.00,'CONFIRMED',TIMESTAMP '2024-03-10 07:55:00',TIMESTAMP '2024-03-10 07:55:10',NULL,NULL),
+ (202,1,1500.00,'CANCELLED',TIMESTAMP '2024-03-09 10:00:00',TIMESTAMP '2024-03-09 11:00:00',TIMESTAMP '2024-03-09 11:00:00','INITIATED'),
+ (203,2,900.00,'CANCELLED',TIMESTAMP '2024-03-09 12:00:00',TIMESTAMP '2024-03-09 12:30:00',TIMESTAMP '2024-03-09 12:30:00',NULL),
+ (204,2,300.00,'CANCELLED',TIMESTAMP '2024-03-09 13:00:00',TIMESTAMP '2024-03-09 13:05:00',NULL,'INITIATED'),
+ (205,99,250.00,'CONFIRMED',TIMESTAMP '2024-03-08 09:00:00',TIMESTAMP '2024-03-08 09:00:05',NULL,NULL),
+ (206,3,400.00,'CONFIRMED',TIMESTAMP '2024-03-10 08:10:00',TIMESTAMP '2024-03-10 08:10:05',NULL,NULL);
 
----
+INSERT INTO products VALUES
+ (1,'Pen',10.00), (2,'Notebook',50.00), (3,'Mouse',500.00),
+ (4,'Keyboard',1000.00), (5,'Bag',800.00);
 
-## The core validation patterns
+INSERT INTO order_items VALUES
+ (201,3,1), (202,4,1), (202,3,1), (203,5,1), (204,2,6), (205,1,25);
 
-### 1. Persistence check — did the write happen correctly?
-After a UI/API action that creates or updates a record:
+INSERT INTO users VALUES
+ (1,'u1@example.com','ACTIVE'), (2,'u2@example.com','ACTIVE'),
+ (3,'u3@example.com','INACTIVE'), (4,'u4@example.com','ACTIVE'),
+ (5,'U4@example.com ','ACTIVE'), (6,'u6@example.com','SUSPENDED');
+
+INSERT INTO daily_summary VALUES
+ (DATE '2024-03-08', TIMESTAMP '2024-03-09 02:00:00'),
+ (DATE '2024-03-09', TIMESTAMP '2024-03-10 02:00:00');
+```
+
+Things planted in the data: order 205 points to customer 99 (missing); order 203 is cancelled with no `refund_status`; order 204 is cancelled with no `cancelled_at`; order 203's amount (900) differs from its items (800); order 206 has no items; users 4 and 5 are the same email with different case and a trailing space.
+
+TODO(verify): multi-row `INSERT ... VALUES` and `TIMESTAMP '...'` literals are PostgreSQL/MySQL syntax; Oracle needs `INSERT ALL` or one INSERT per row. Not run against a live Oracle.
+
+## Problems
+
+### 1. Persistence check
+
+**Task:** After creating order 201 through the UI or API, confirm the row was saved correctly.
+
+**Say first:** "A 200 response does not prove the right values were stored." Read the row back by its key, assert the exact values, and assert there is exactly one row.
+
+**Query:**
 ```sql
 SELECT status, amount, updated_at
 FROM orders
-WHERE id = :orderId;
--- assert status = 'CONFIRMED', amount = expected, updated_at is recent
+WHERE id = :order_id;   -- bind 201
 ```
-*The point: the API returning 200 doesn't prove it persisted the right values. Read the row back and assert the actual data. Truncation, wrong defaults, timezone bugs all hide behind a green response.*
 
-### 2. Orphan / referential-integrity check
+**Does / You see:** one row.
+
+| status | amount | updated_at |
+|--------|--------|------------|
+| CONFIRMED | 500.00 | 2024-03-10 07:55:10 |
+
+**Edge cases / gotchas:**
+- 0 rows means the write never persisted; 2 rows means a duplicate was created (the `id` is a primary key here, so check the business key such as an order reference in a real schema).
+- Compare `updated_at` with a timestamp captured by the test before the action, in the same timezone. Database in UTC and test machine in local time is a common false failure.
+- Compare strings at full length to catch silent truncation, and money with exact decimals, not floats.
+
+**What they check:** you read back and assert persisted values instead of trusting the response.
+
+### 2. Orphan check (referential integrity)
+
+**Task:** Assert no order references a customer that does not exist.
+
+**Say first:** "Expected result is zero rows; any row is a data bug." A NULL `customer_id` is excluded because it is not a dangling reference (unless the column is mandatory).
+
+**Query:**
 ```sql
-SELECT o.id FROM orders o
-LEFT JOIN customers c ON o.customer_id = c.id
-WHERE c.id IS NULL;
--- expect 0 rows; any result is a data-integrity bug
+SELECT o.id, o.customer_id
+FROM orders o
+LEFT JOIN customers c ON c.id = o.customer_id
+WHERE o.customer_id IS NOT NULL
+  AND c.id IS NULL
+ORDER BY o.id;
 ```
-*A delete that didn't cascade, a broken foreign key — this finds it. Run it as a data-quality assertion.*
+
+**Does / You see:** on this sample, one row (the assertion fails, which is the point of the sample):
+
+| id | customer_id |
+|----|-------------|
+| 205 | 99 |
+
+**Edge cases / gotchas:**
+- `NOT IN (SELECT id FROM customers)` also works here because `customers.id` is a primary key and never NULL; `NOT EXISTS` is safe in every case.
+- Typical causes: a delete that did not cascade, a test that cleaned up the parent first, an import with a bad key.
+
+**What they check:** the anti-join pattern as a data-quality assertion.
 
 ### 3. Count reconciliation
+
+**Task:** The UI says "3 active users". Verify against the database.
+
+**Say first:** "Which statuses does the UI call active?" Agree the definition first. The database count is the source of truth; if they differ, look at pagination, caching and filters before suspecting the DB.
+
+**Query:**
 ```sql
--- UI says "42 active users" — verify against source of truth
-SELECT COUNT(*) FROM users WHERE status = 'ACTIVE';
+SELECT COUNT(*) AS active_users
+FROM users
+WHERE status = 'ACTIVE';
 ```
-*The classic UI-vs-DB mismatch: pagination bugs, caching, a filter applied in one place but not another. The DB count is the truth.*
+
+**Does / You see:**
+
+| active_users |
+|--------------|
+| 4 |
+
+Users 1, 2, 4 and 5 are ACTIVE. The UI figure (3) does not match.
+
+**Edge cases / gotchas:**
+- Here the extra active user is the duplicate (users 4 and 5, problem 4): a likely cause of the mismatch.
+- `status = 'ACTIVE'` is case-sensitive in PostgreSQL and Oracle; `'Active'` would match nothing. MySQL's default collation ignores case.
+- Compare per status when unsure: `SELECT status, COUNT(*) FROM users GROUP BY status` gives ACTIVE 4, INACTIVE 1, SUSPENDED 1.
+
+**What they check:** the database as the source of truth and a debugging order for a mismatch.
 
 ### 4. Duplicate detection
+
+**Task:** Find users who share an email.
+
+**Say first:** "Are `U4@example.com ` and `u4@example.com` the same person?" Treat email as case- and space-insensitive. NULL emails are excluded because they are not duplicates of one another.
+
+**Query:**
 ```sql
-SELECT email, COUNT(*) FROM users
-GROUP BY email HAVING COUNT(*) > 1;
--- a unique-constraint gap or a double-submit bug
+SELECT LOWER(TRIM(email)) AS email_norm,
+       COUNT(*) AS cnt,
+       MIN(id) AS first_id,
+       MAX(id) AS last_id
+FROM users
+WHERE email IS NOT NULL
+GROUP BY LOWER(TRIM(email))
+HAVING COUNT(*) > 1;
 ```
+
+**Does / You see:**
+
+| email_norm | cnt | first_id | last_id |
+|------------|-----|----------|---------|
+| u4@example.com | 2 | 4 | 5 |
+
+**Edge cases / gotchas:**
+- Without `LOWER(TRIM(...))` a plain `GROUP BY email` finds nothing, because the two values differ by case and a trailing space. The duplicate hides.
+- Missing unique constraint, double-submit and race conditions are the usual causes; a unique index makes this query return nothing by construction.
+
+**What they check:** duplicate detection with normalisation, not just exact matches.
 
 ### 5. State-transition validation
+
+**Task:** After cancelling an order, verify every related field moved together; then sweep all cancelled orders for partial updates.
+
+**Say first:** "What must be true of a cancelled order?" Assume `cancelled_at` is set and `refund_status = 'INITIATED'`. Check the whole state, not only the status the UI shows.
+
+**Query:**
 ```sql
--- after cancelling an order, confirm the full state is consistent
+-- (a) one order after the action
 SELECT status, cancelled_at, refund_status
-FROM orders WHERE id = :id;
--- status='CANCELLED' AND cancelled_at IS NOT NULL AND refund_status='INITIATED'
-```
-*Don't just check the one field the UI shows — check that all the related fields moved together. Partial state updates are a rich bug source.*
+FROM orders
+WHERE id = :order_id;   -- bind 202
 
-### 6. Data freshness / batch-job validation
-```sql
-SELECT MAX(processed_at) FROM daily_summary;
--- assert it's within the expected window — did the batch job run?
+-- (b) sweep: cancelled orders that violate the rule
+SELECT id, status, cancelled_at, refund_status
+FROM orders
+WHERE status = 'CANCELLED'
+  AND (cancelled_at IS NULL
+       OR refund_status IS NULL
+       OR refund_status <> 'INITIATED')
+ORDER BY id;
 ```
 
-### 7. Cross-table consistency
+**Does / You see:** (a)
+
+| status | cancelled_at | refund_status |
+|--------|--------------|---------------|
+| CANCELLED | 2024-03-09 11:00:00 | INITIATED |
+
+(b) two violating rows:
+
+| id | status | cancelled_at | refund_status |
+|----|--------|--------------|---------------|
+| 203 | CANCELLED | 2024-03-09 12:30:00 | NULL |
+| 204 | CANCELLED | NULL | INITIATED |
+
+**Edge cases / gotchas:**
+- `refund_status <> 'INITIATED'` alone misses NULL (unknown, not true), so the explicit `IS NULL` is required. Order 203 is the proof.
+- Check the inverse too: non-cancelled orders with `cancelled_at` set.
+- Order 202 passes both checks and is not in (b).
+
+**What they check:** partial-update bugs and NULL-safe conditions.
+
+### 6. Data freshness (batch job ran)
+
+**Task:** Assert the nightly summary job has run recently.
+
+**Say first:** "What is recent?" Assume within 24 hours. Pass the cutoff as a parameter so the query is testable and does not depend on the database clock.
+
+**Query:**
 ```sql
--- order total should equal the sum of its line items
-SELECT o.id, o.amount, SUM(oi.quantity * p.price) AS computed
+SELECT MAX(processed_at) AS last_run,
+       CASE WHEN MAX(processed_at) >= :cutoff THEN 'FRESH' ELSE 'STALE' END AS verdict
+FROM daily_summary;
+-- cutoff in PostgreSQL: CURRENT_TIMESTAMP - INTERVAL '24 hours'
+-- MySQL: NOW() - INTERVAL 24 HOUR     Oracle: SYSTIMESTAMP - INTERVAL '24' HOUR
+```
+
+**Does / You see:** assuming "now" is 2024-03-10 09:00:00, so `:cutoff` = 2024-03-09 09:00:00:
+
+| last_run | verdict |
+|----------|---------|
+| 2024-03-10 02:00:00 | FRESH |
+
+**Edge cases / gotchas:**
+- An empty table gives `last_run` NULL; `NULL >= cutoff` is unknown, so the CASE falls to `STALE`, which is the safe result.
+- The job can run and write nothing. Also assert the expected `summary_date` row exists: `SELECT COUNT(*) FROM daily_summary WHERE summary_date = :expected_date` should be 1.
+- Timezones: `processed_at` and `:cutoff` must be in the same zone.
+
+**What they check:** you validate batch results by time and by content, and handle empty data.
+
+### 7. Cross-table consistency (total equals sum of items)
+
+**Task:** Find orders whose `amount` does not equal the sum of their line items.
+
+**Say first:** "Should an order with no items be flagged?" Yes, a nonzero total with no items is a mismatch. So LEFT JOIN, not INNER JOIN, and treat a missing sum as 0.
+
+**Query:**
+```sql
+SELECT o.id, o.amount,
+       COALESCE(SUM(oi.quantity * p.price), 0) AS computed
 FROM orders o
-JOIN order_items oi ON oi.order_id = o.id
-JOIN products p ON p.id = oi.product_id
+LEFT JOIN order_items oi ON oi.order_id = o.id
+LEFT JOIN products p ON p.id = oi.product_id
 GROUP BY o.id, o.amount
-HAVING o.amount != SUM(oi.quantity * p.price);
--- any row here is a calculation bug
+HAVING o.amount IS NULL
+    OR o.amount <> COALESCE(SUM(oi.quantity * p.price), 0)
+ORDER BY o.id;
 ```
-*This is a genuinely senior validation — asserting a derived value matches its components. Great to mention as "the kind of check I add for money-handling features."*
 
----
+**Does / You see:** two rows.
 
-## How this runs in a framework (JDBC / test integration)
+| id | amount | computed |
+|----|--------|----------|
+| 203 | 900.00 | 800.00 |
+| 206 | 400.00 | 0.00 |
 
-In the legacy stack you did this through JDBC inside the test:
+Trace of the passing orders: 201 = 500, 202 = 1000 + 500 = 1500, 204 = 6 x 50 = 300, 205 = 25 x 10 = 250; all equal their amount.
+
+**Edge cases / gotchas:**
+- With INNER JOIN, order 206 (no items) would be invisible.
+- Without `COALESCE`, a missing sum is NULL and `amount <> NULL` is unknown, so the mismatch is silently skipped.
+- `o.amount IS NULL` is flagged explicitly; `NULL <> x` would never fire.
+- Exact decimal types only; floats make `<>` fire on rounding noise. Discounts, tax and shipping lines break the simple formula; ask what the total is supposed to include.
+
+**What they check:** asserting a derived value against its components, and keeping the "no children" case.
+
+## Running it from a test
+
+Shape only. Keep DB assertions targeted at what the UI and API cannot show; do not repeat assertions already made at the API level.
+
+JDBC (Java):
 ```java
 try (Connection conn = DriverManager.getConnection(url, user, pass);
      PreparedStatement ps = conn.prepareStatement(
-         "SELECT status FROM orders WHERE id = ?")) {
-    ps.setLong(1, orderId);
-    ResultSet rs = ps.executeQuery();
-    assertTrue(rs.next());
-    assertEquals("CONFIRMED", rs.getString("status"));
+         "SELECT status, amount FROM orders WHERE id = ?")) {
+    ps.setLong(1, orderId);                 // bind, never concatenate
+    try (ResultSet rs = ps.executeQuery()) {
+        assertTrue(rs.next(), "row should exist");
+        assertEquals("CONFIRMED", rs.getString("status"));
+        assertEquals(0, new BigDecimal("500.00").compareTo(rs.getBigDecimal("amount")));
+        assertFalse(rs.next(), "exactly one row expected");
+    }
 }
 ```
-*Key points to mention: `PreparedStatement` (not string concatenation — SQL injection + correctness), close connections (try-with-resources), and keep DB assertions targeted — validate what the UI can't show you, don't re-test everything.*
 
----
+TypeScript with Playwright's `expect` (driver depends on the database):
+```ts
+// TODO(verify): driver choice per database: pg (PostgreSQL), mysql2 (MySQL), oracledb (Oracle).
+// Placeholder style also differs: $1 (pg), ? (mysql2), :1 or :name (oracledb).
+import { Client } from 'pg';
+import { expect } from '@playwright/test';
 
-## What to validate where (the strategy answer)
-
-| Layer | Validate | Don't over-validate |
-|-------|----------|---------------------|
-| UI | Rendering, wiring, user-visible state | Business logic (push down) |
-| API | Response contract, status, business rules | — |
-| **DB** | Persistence correctness, integrity, derived values, batch results | Things already asserted at API level |
-
-*"I validate at the DB level what the upper layers can't reveal — silent truncation, integrity, derived calculations. I don't duplicate assertions the API already covers." That's the disciplined, senior framing.*
-
----
-
-## Common interview Q&A
-
-**Q: "How do you validate a feature at the DB level?"**
-Read the affected row back after the action, assert the actual persisted values, and check integrity (orphans, related fields moved together). The response code isn't proof of correctness.
-
-**Q: "The UI count doesn't match the DB — how do you debug?"**
-DB count is the source of truth. Check for pagination limits, caching, a filter applied inconsistently, or a timezone/status boundary difference.
-
-**Q: "Why not just trust the API response?"**
-It can return success while persisting wrong data — truncation, wrong defaults, a missed field update. DB validation catches the silent bugs.
-
-**Q: "How do you avoid SQL injection in test code?"**
-`PreparedStatement` with bound parameters, never string concatenation. Same rule as production code.
-
----
-
-## Weak areas to watch
-
-- **Frame SQL as validation, not querying** — that framing is the seniority signal.
-- **Read the row back after a write** — a 200 response is not proof of correct persistence.
-- **Check related fields move together** — partial state updates hide behind the one field the UI shows.
-- **Don't duplicate API-level assertions in the DB** — validate what the upper layers can't reveal.
-- **`PreparedStatement`, always** — injection-safe and correct; string-concatenated SQL is a red flag.
-- **Cross-table derived-value checks** (order total = sum of items) are a strong senior example — have one ready.
-
----
-
-## Key takeaway
-
-> **The SDET SQL that matters is validation SQL — read the row back to prove persistence, hunt orphans for integrity, reconcile counts against the UI, and assert derived values match their components.** Framing your queries as "verifying the whole path, catching what a 200 response hides" turns two years of legacy DB work into a clear seniority signal. Validate what the upper layers can't; don't duplicate what they already cover.
+const client = new Client({ connectionString: process.env.DB_URL });
+await client.connect();
+try {
+  const { rows } = await client.query(
+    'SELECT status, amount FROM orders WHERE id = $1', [orderId]);
+  expect(rows).toHaveLength(1);
+  expect(rows[0].status).toBe('CONFIRMED');
+  // TODO(verify): pg returns NUMERIC as a string by default, compare as string or parse it
+  expect(rows[0].amount).toBe('500.00');
+} finally {
+  await client.end();
+}
+```

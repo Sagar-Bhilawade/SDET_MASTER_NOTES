@@ -1,140 +1,243 @@
-# Selenium Locators — The `By` Strategies
+# Selenium Locators (Java, Selenium 4): Drills
 
-## What it is
+How to use: read the HTML and the task, write the Java `By` yourself in 1 minute, then compare. All forms are Selenium 4 style: `driver.findElement(By...)`, `Duration` in waits. The old `driver.findElementByXPath(...)` / `findElementById(...)` family was deprecated in 3.x and removed in 4; do not write it. Strategy: [01](01_Locator_Strategy.md). Selector syntax: [CSS](02_CSS_Selectors_Complete.md), [XPath](03_XPath_Complete.md). Playwright contrast: [04](04_Playwright_Locators.md). Docs: [selenium.dev locators](https://www.selenium.dev/documentation/webdriver/elements/locators/).
 
-Selenium's element-location model: the eight `By` strategies, how `findElement` works, and the stale-element problem that defines Selenium locating. This is your legacy-stack locator knowledge — a Java-shop interviewer will expect you to know the `By` methods and, critically, why stale elements happen and how you handle them. Complements the general [CSS](02_CSS_Selectors_Complete.md) and [XPath](03_XPath_Complete.md) references.
+## Drills
 
----
+### Drill 1: id and name
 
-## Why it matters
-
-Selenium locating is lower-level than Playwright — you get a raw `WebElement` reference and manage its lifecycle yourself, which is exactly why staleness and waits are constant concerns. Two years on the legacy stack means an interviewer expects fluency here, and the stale-element question is one of the most common Selenium interview questions there is. This connects to [WebDriver Architecture](../../03_SELENIUM_JAVA/01_SELENIUM_UI/01_WebDriver_Architecture.md) and [Locators & XPath](../../03_SELENIUM_JAVA/01_SELENIUM_UI/02_Locators_And_XPath.md).
-
----
-
-## The 8 By strategies
-
-```java
-driver.findElement(By.id("submit"));
-driver.findElement(By.name("email"));
-driver.findElement(By.className("btn-primary"));      // single class only
-driver.findElement(By.tagName("input"));
-driver.findElement(By.linkText("Forgot password"));   // exact link text
-driver.findElement(By.partialLinkText("Forgot"));     // partial link text
-driver.findElement(By.cssSelector("input[name='email']"));
-driver.findElement(By.xpath("//button[text()='Submit']"));
+**HTML**
+```html
+<input id="email" name="email">
+<input name="phone">
 ```
 
-| Strategy | Use | Notes |
-|----------|-----|-------|
-| `By.id` | Best when ids are stable/meaningful | Fastest; beware auto-generated ids |
-| `By.name` | Form fields | Common and stable |
-| `By.className` | Single class | **One class only** — `By.className("a b")` fails; use CSS for multi-class |
-| `By.tagName` | Broad selection | Rarely unique |
-| `By.linkText` | `<a>` by exact text | Anchors only |
-| `By.partialLinkText` | `<a>` by partial text | Anchors only |
-| `By.cssSelector` | The workhorse | Prefer for most cases |
-| `By.xpath` | Text match, upward traversal | Last resort, most powerful |
+**Task**: Locate the first input by id, and the second by name.
 
-**Priority in Selenium:** `id` → `name` → `cssSelector` → `xpath`. Same principle as everywhere: stable, meaningful hooks first; structural/positional last.
+**Locator**: `driver.findElement(By.id("email"))`; `driver.findElement(By.name("phone"))`
 
-**The `By.className` gotcha:** it accepts a *single* class name only. For an element with `class="btn btn-primary active"`, `By.className("btn active")` throws. Use `By.cssSelector(".btn.active")` for multiple classes. A frequent catch.
+**Does / You see**: One `WebElement` each (the first, and the second input). `By.id("email")` returns the first element, even though the second has no id.
 
----
+**Why not the alternative**: `By.tagName("input")` returns the first input only, and is not unique.
 
-## findElement vs findElements
+**What they check**: Priority in Selenium: id, name, cssSelector, xpath.
 
-```java
-WebElement one = driver.findElement(By.id("x"));      // first match; THROWS NoSuchElement if none
-List<WebElement> all = driver.findElements(By.cssSelector(".item"));  // list; EMPTY list if none
+### Drill 2: `By.className` takes one class only
+
+**HTML**
+```html
+<button class="btn btn-primary active">Save</button>
 ```
-- `findElement` returns the first match and **throws `NoSuchElementException`** if nothing matches.
-- `findElements` returns a **list** (possibly empty — never throws). Use it to check existence without a try/catch: `if (!driver.findElements(By.id("x")).isEmpty())`.
 
-*This difference is a common question — the "how do you check if an element is present?" answer is `findElements(...).isEmpty()`, not a try/catch around `findElement`.*
+**Task**: Locate the button using the classes `btn` and `active`.
 
----
+**Locator**: `driver.findElement(By.cssSelector("button.btn.active"))`
 
-## The stale element problem (THE Selenium locator question)
+**Does / You see**: Matches the button. `By.className("btn active")` throws `InvalidSelectorException` (compound class names not permitted), because a space would mean two classes. `By.className("active")` alone works. TODO(verify): exact exception message text.
 
-```java
-WebElement row = driver.findElement(By.id("row-1"));  // reference to a DOM node NOW
-// ... page re-renders (AJAX update, navigation) ...
-row.click();  // StaleElementReferenceException — the node it pointed to is gone
+**Why not the alternative**: `By.className("btn-primary")` works but ties the test to a styling class.
+
+**What they check**: The single-class gotcha and the CSS fallback.
+
+### Drill 3: link text and partial link text
+
+**HTML**
+```html
+<a href="/forgot">Forgot password?</a>
+<a href="/user">Forgot username</a>
+<button>Forgot</button>
 ```
-**Why it happens:** a `WebElement` is a *reference* to a specific DOM node captured at find time. If the DOM re-renders — even rebuilding the same-looking element — the old reference points at a node that no longer exists in the live DOM. Selenium throws `StaleElementReferenceException`.
 
-**How you handle it:**
-1. **Re-find the element** after the DOM changes (don't cache across re-renders).
-2. **Use explicit waits** on a fresh locator: `wait.until(ExpectedConditions.elementToBeClickable(By.id("row-1")))` re-finds each poll.
-3. **PageFactory `@FindBy`** uses lazy proxies that re-locate on access — helps, but doesn't fully immunize you.
-4. Don't store `WebElement`s as long-lived fields when the page mutates.
+**Task**: Locate the password link, then the first link whose text starts with Forgot.
 
-**The senior contrast:** Playwright doesn't have this problem *because its locators are lazy* — they re-resolve on every action instead of holding a reference. "Selenium hands you a reference that can go stale; Playwright hands you a description that re-resolves." That compare-and-contrast is a strong answer and ties your two stacks together — see [Playwright Locators](04_Playwright_Locators.md).
+**Locator**: `By.linkText("Forgot password?")`; `By.partialLinkText("Forgot")`
 
----
+**Does / You see**: `linkText` is an exact match on anchor text: the first anchor. `partialLinkText("Forgot")` matches both anchors; `findElement` returns the first (password link); the `<button>` is never considered, because both strategies apply to `<a>` only. `By.linkText("Forgot")` throws `NoSuchElementException` (exact, no match).
 
-## Relative Locators (Selenium 4)
+**Why not the alternative**: For a button, use `By.xpath("//button[normalize-space()='Forgot']")`; CSS has no text selector.
 
-Selenium 4 added locating by visual position:
+**What they check**: Anchors only, exact vs partial.
+
+### Drill 4: tagName and a list
+
+**HTML**
+```html
+<ul>
+  <li class="item">A</li>
+  <li class="item">B</li>
+  <li class="item">C</li>
+</ul>
+```
+
+**Task**: Get all items and count them.
+
+**Locator**: `List<WebElement> items = driver.findElements(By.cssSelector("ul > li.item"));` then `items.size()`
+
+**Does / You see**: A list of 3 elements. `By.tagName("li")` also returns 3 here but is too broad on a real page.
+
+**Why not the alternative**: `findElement` returns only the first.
+
+**What they check**: `findElements` for collections.
+
+### Drill 5: presence check without try/catch
+
+**HTML**
+```html
+<div id="banner">Promo</div>
+```
+
+**Task**: Check whether an element with id `error` exists, without failing the test.
+
+**Locator**: `boolean exists = !driver.findElements(By.id("error")).isEmpty();`
+
+**Does / You see**: `findElements` returns an empty list (it never throws), so `exists` is `false` here. `findElement(By.id("error"))` would throw `NoSuchElementException`. For "not there yet" cases wait explicitly instead of polling this.
+
+**Why not the alternative**: try/catch around `findElement` works, but uses an exception for control flow.
+
+**What they check**: findElement vs findElements, and the presence pattern.
+
+### Drill 6: scoping in a row; the `.//` gotcha
+
+**HTML**
+```html
+<tr id="r1"><td>John</td><td><button>Edit</button></td></tr>
+<tr id="r2"><td>Jane</td><td><button>Edit</button></td></tr>
+```
+
+**Task**: Click Edit inside row `r2`.
+
+**Locator**:
+```java
+WebElement row = driver.findElement(By.id("r2"));
+row.findElement(By.xpath(".//button[normalize-space()='Edit']")).click();
+```
+
+**Does / You see**: `.//button` searches inside `r2` only: Jane's Edit. `row.findElement(By.xpath("//button"))` still searches from the document root, so it returns John's button, which is a silent wrong click.
+
+**Why not the alternative**: `row.findElement(By.tagName("button"))` or `By.cssSelector("button")` also scopes correctly; only the leading `//` is a trap.
+
+**What they check**: XPath leading `//` is absolute even from an element.
+
+### Drill 7: chaining and any-of
+
+**HTML**
+```html
+<div id="page"><button class="confirm">Confirm</button></div>
+<div id="modal"><button class="confirm">Confirm</button></div>
+```
+
+**Task**: Locate the Confirm button inside `#modal` with a single `By`.
+
+**Locator**: `new ByChained(By.id("modal"), By.cssSelector(".confirm"))` (from `org.openqa.selenium.support.pagefactory`). The CSS one-liner is `By.cssSelector("#modal .confirm")`.
+
+**Does / You see**: `ByChained` finds `#modal`, then searches inside it: the modal's button. `new ByAll(By.id("a"), By.id("b"))` is an OR: elements matching any of the locators.
+
+**Why not the alternative**: The single CSS selector is shorter; `ByChained` helps when the two parts need different strategies (id then xpath).
+
+**What they check**: Composite locators exist.
+
+### Drill 8: stale element
+
+**HTML**
+```html
+<table id="grid"><tr id="row-1"><td>John</td></tr></table>
+<!-- after clicking Refresh, the whole table is re-rendered by AJAX -->
+```
+
+**Task**: Click a row after the grid has refreshed, without a `StaleElementReferenceException`.
+
+**Locator**:
+```java
+WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+wait.until(ExpectedConditions.elementToBeClickable(By.id("row-1"))).click();
+```
+
+**Does / You see**: `elementToBeClickable(By)` re-finds the element on each poll, so it gets the new node. A `WebElement row = driver.findElement(By.id("row-1"))` stored before the refresh points to a node that is gone; `row.click()` throws `StaleElementReferenceException`. Alternatives: re-find after the change, or `ExpectedConditions.refreshed(ExpectedConditions.elementToBeClickable(By.id("row-1")))`; `ExpectedConditions.stalenessOf(oldRow)` waits for the old node to go away first.
+
+**Why not the alternative**: `Thread.sleep` + the old reference still fails; and `elementToBeClickable(WebElement)` re-uses the stale reference.
+
+**What they check**: Cause (a reference to a re-rendered node) and the fix. Contrast: Playwright locators are lazy and re-resolve each action.
+
+### Drill 9: Selenium 4 relative locators
+
+**HTML** (laid out top to bottom: the label, then the email input, then the phone input)
+```html
+<label id="email-lbl">Email</label>
+<input id="email">
+<input id="phone">
+```
+
+**Task**: Locate the input directly below the Email label.
+
+**Locator**:
 ```java
 import static org.openqa.selenium.support.locators.RelativeLocator.with;
-
-driver.findElement(with(By.tagName("input")).below(By.id("email")));
-driver.findElement(with(By.tagName("button")).toRightOf(By.id("cancel")));
-driver.findElement(with(By.tagName("input")).near(By.id("label")));
+driver.findElement(with(By.tagName("input")).below(By.id("email-lbl")));
 ```
-Methods: `above`, `below`, `toLeftOf`, `toRightOf`, `near`. Useful when the DOM has no good hook but the visual layout is stable. Mention it to show Selenium-4 currency — but note it's position-based, so it's brittle if the layout shifts.
 
----
+**Does / You see**: Both inputs are below the label; Selenium orders matches by proximity to the anchor, so the closest (`#email`) is returned by `findElement`. TODO(verify): the proximity ordering. Other methods: `above`, `toLeftOf`, `toRightOf`, `near` (default 50 px).
 
-## PageFactory (the `@FindBy` model)
+**Why not the alternative**: It depends on the rendered layout, so a responsive reflow breaks it; prefer a stable id or label XPath.
 
+**What they check**: Selenium 4 currency, and knowing it is position-based and brittle.
+
+### Drill 10: PageFactory
+
+**HTML**
+```html
+<input id="email">
+<button class="login">Login</button>
+```
+
+**Task**: Declare both elements in a page object.
+
+**Locator**:
 ```java
 public class LoginPage {
-    @FindBy(id = "email")        private WebElement email;
-    @FindBy(css = "button.login") private WebElement loginBtn;
-
+    @FindBy(id = "email")          private WebElement email;
+    @FindBy(css = "button.login")  private WebElement loginBtn;
     public LoginPage(WebDriver driver) { PageFactory.initElements(driver, this); }
 }
 ```
-`@FindBy` with lazy proxies — the element is located when first used, not at construction. Trade-off vs plain `By`: cleaner page objects, but the proxy indirection can obscure staleness and makes some dynamic scenarios harder. See [Page Object Model (Java)](../../03_SELENIUM_JAVA/01_SELENIUM_UI/06_Page_Object_Model_Java.md).
 
----
+**Does / You see**: Each field is a lazy proxy: the element is located when first used, and each call re-locates it, unless you add `@CacheLookup` (which brings stale-element risk back). `@FindBys` is AND-chain (like `ByChained`), `@FindAll` is OR (like `ByAll`).
 
-## Common interview Q&A
+**Why not the alternative**: Plain `By` constants in the page class are more explicit and easier to debug; the proxies hide what is happening.
 
-**Q: "What are the locator strategies in Selenium?"**
-The 8 `By` methods. Priority: id → name → css → xpath. Meaningful hooks first.
+**What they check**: `@FindBy` is lazy, and you know its trade-off.
 
-**Q: "findElement vs findElements?"**
-`findElement` returns first / throws if none; `findElements` returns a list / empty if none. Use `findElements(...).isEmpty()` to check presence without exceptions.
+### Drill 11: text, no CSS option
 
-**Q: "What is StaleElementReferenceException and how do you fix it?"**
-A cached `WebElement` reference whose DOM node was re-rendered away. Fix: re-find the element, use explicit waits on a locator (re-finds each poll), don't cache across re-renders.
+**HTML**
+```html
+<button>Submit</button>
+<button> Submit form </button>
+```
 
-**Q: "Why doesn't Playwright have stale elements?"**
-Lazy locators re-resolve on each action; Selenium holds a reference that can go stale. The architectural contrast.
+**Task**: Locate the exact "Submit" button.
 
-**Q: "By.className with two classes?"**
-Fails — single class only. Use `By.cssSelector(".a.b")`.
+**Locator**: `By.xpath("//button[normalize-space()='Submit']")`
 
-**Q: "Locate by visible text in Selenium?"**
-XPath `text()`/`contains()`, or `By.linkText`/`partialLinkText` for anchors. No CSS text option.
+**Does / You see**: Matches only the first button (`normalize-space()` trims the second button's text to "Submit form", which does not equal "Submit"). `By.cssSelector` has no text matching.
 
----
+**Why not the alternative**: `By.xpath("//button[contains(.,'Submit')]")` matches both.
 
-## Weak areas to watch
+**What they check**: Text lookup is XPath in Selenium (see [03](03_XPath_Complete.md)).
 
-- **The stale-element question is near-guaranteed** — nail the cause (reference to a re-rendered node) and the fixes (re-find, explicit wait, don't cache).
-- **`By.className` is single-class only** — know the CSS fallback.
-- **`findElements(...).isEmpty()` for presence checks** — not try/catch around `findElement`.
-- **Priority: id → name → css → xpath** — same meaning-first principle.
-- **Have the Playwright contrast ready** — lazy re-resolution vs stale references links your two stacks.
-- **Selenium 4 relative locators** show currency, but flag them as position-brittle.
+## Cheat table
 
----
-
-## Key takeaway
-
-> **Selenium hands you a `WebElement` reference you manage yourself — which is exactly why staleness is the defining locator question: a re-rendered DOM invalidates your cached reference.** Know the 8 `By` strategies (id→name→css→xpath), the `findElement`/`findElements` throw-vs-empty difference, and above all the stale-element cause and fixes — then land the Playwright contrast (lazy re-resolution has no stale problem) to show you understand *why* across both stacks.
+| Need | Java |
+|---|---|
+| id / name | `By.id("x")` / `By.name("x")` |
+| single class | `By.className("x")` (one class only) |
+| tag | `By.tagName("input")` |
+| link | `By.linkText("Exact")` / `By.partialLinkText("Part")` (anchors only) |
+| CSS / XPath | `By.cssSelector("...")` / `By.xpath("...")` |
+| one / many | `findElement` (throws `NoSuchElementException`) / `findElements` (empty list) |
+| scope inside element | `el.findElement(By.xpath(".//x"))` (leading `.`) |
+| composite | `new ByChained(a, b)` (inside), `new ByAll(a, b)` (any) |
+| relative | `with(By.tagName("input")).below(By.id("x"))`; `above`, `toLeftOf`, `toRightOf`, `near` |
+| explicit wait | `new WebDriverWait(driver, Duration.ofSeconds(10))` + `ExpectedConditions` |
+| stale | re-find, `refreshed(...)`, `stalenessOf(el)` |
+| frames / shadow | see [06](06_Finding_And_Debugging_Locators.md) |
+| outdated, do not write | `findElementByXPath`, `findElementById` (removed in 4); `new WebDriverWait(driver, 10)` with a plain number (deprecated in 4, use `Duration`) |

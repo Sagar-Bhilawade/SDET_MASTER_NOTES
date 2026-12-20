@@ -1,140 +1,279 @@
-# SQL Window Functions — The Senior Differentiator
+# SQL Drill: Window Functions
 
-## What it is
+**How to use:** cover the Query and the result, write the query yourself in 5 minutes, then compare. Result rows below were traced by hand on the sample data, not executed. Queries target PostgreSQL. Window functions need MySQL 8.0+ (MySQL 5.7 has none) and work in Oracle; dialect differences are marked in one line. Table aliases are written without `AS` (Oracle rejects `AS` before a table alias). A window function cannot appear in `WHERE` at the same level, so every filter on a rank goes through a subquery.
 
-Window functions — `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `LEAD`/`LAG`, running totals — compute a value across a set of rows *related to the current row* without collapsing them the way `GROUP BY` does. This is the topic that separates mid-level SQL from senior SQL, because most candidates can't write them cold and interviewers know it.
-
----
-
-## Why it matters
-
-"Second-highest salary," "top order per customer," "rank within category," "running total" — these come up constantly and they're near-impossible to write cleanly *without* window functions. A candidate who reaches for `ROW_NUMBER() OVER (PARTITION BY ...)` on a "top-per-group" question immediately reads as someone who's written real, analytical SQL. Given your data-heavy BASES background, this is exactly where you can shine.
-
----
-
-## The mental model
+## Schema
 
 ```sql
-FUNCTION() OVER (PARTITION BY col ORDER BY col2)
-```
-- **`PARTITION BY`** = "restart the calculation for each group" (like GROUP BY, but rows are *kept*, not collapsed).
-- **`ORDER BY`** (inside OVER) = "the order within each partition" that ranking/offset functions use.
-- The row stays in the output — you just get an extra computed column.
+CREATE TABLE orders (
+  id INT PRIMARY KEY, customer_id INT, amount DECIMAL(10,2), created_at DATE);
 
-**GROUP BY collapses; window functions annotate.** That one sentence is the whole concept.
-
----
-
-## The ranking functions (know the differences cold)
-
-```sql
-SELECT name, amount,
-  ROW_NUMBER() OVER (ORDER BY amount DESC) AS row_num,
-  RANK()       OVER (ORDER BY amount DESC) AS rnk,
-  DENSE_RANK() OVER (ORDER BY amount DESC) AS dense
-FROM orders;
+INSERT INTO orders VALUES
+ (101,1,500.00,DATE '2024-03-01'),
+ (102,1,1500.00,DATE '2024-03-05'),
+ (103,2,1500.00,DATE '2024-03-06'),
+ (104,2,300.00,DATE '2024-03-07'),
+ (105,3,900.00,DATE '2024-03-08'),
+ (106,3,900.00,DATE '2024-03-09');
 ```
 
-For amounts `100, 100, 90`:
-| amount | ROW_NUMBER | RANK | DENSE_RANK |
-|--------|:----------:|:----:|:----------:|
-| 100 | 1 | 1 | 1 |
-| 100 | 2 | 1 | 1 |
-| 90 | 3 | **3** | **2** |
+Things planted in the data: 102 and 103 tie on 1500 across customers; 105 and 106 tie on 900 inside customer 3; all dates are distinct. Amounts from high to low: 1500 (102), 1500 (103), 900 (105), 900 (106), 500 (101), 300 (104).
 
-- **`ROW_NUMBER`** — always unique, arbitrary tie-break. "Give me exactly one per position."
-- **`RANK`** — ties share a rank, then **skips** (1,1,3). "Olympic ranking."
-- **`DENSE_RANK`** — ties share a rank, **no gap** (1,1,2). "Distinct positions."
+TODO(verify): multi-row `INSERT ... VALUES` is PostgreSQL/MySQL syntax; Oracle needs `INSERT ALL` or one INSERT per row. Not run against a live Oracle.
 
-**Which to use:** "second-highest *distinct* value" → `DENSE_RANK` (so tied firsts don't consume the #2 slot). "Exactly one row per customer" → `ROW_NUMBER`. Getting this choice right is the signal.
+## Problems
 
----
+### 1. ROW_NUMBER versus RANK versus DENSE_RANK
 
-## The canonical problems
+**Task:** Number the orders from highest to lowest amount three ways.
 
-### Second-highest value
+**Say first:** "How should ties be treated?" `ROW_NUMBER` always gives unique numbers, `RANK` shares a rank then skips, `DENSE_RANK` shares and does not skip. Add a tie-break to `ROW_NUMBER` so it is deterministic.
+
+**Query:**
 ```sql
-SELECT amount FROM (
+SELECT id, amount,
+  ROW_NUMBER() OVER (ORDER BY amount DESC, id) AS row_num,
+  RANK()       OVER (ORDER BY amount DESC)     AS rnk,
+  DENSE_RANK() OVER (ORDER BY amount DESC)     AS dense_rnk
+FROM orders
+ORDER BY amount DESC, id;
+```
+
+**Does / You see:**
+
+| id | amount | row_num | rnk | dense_rnk |
+|----|--------|---------|-----|-----------|
+| 102 | 1500.00 | 1 | 1 | 1 |
+| 103 | 1500.00 | 2 | 1 | 1 |
+| 105 | 900.00 | 3 | 3 | 2 |
+| 106 | 900.00 | 4 | 3 | 2 |
+| 101 | 500.00 | 5 | 5 | 3 |
+| 104 | 300.00 | 6 | 6 | 4 |
+
+**Edge cases / gotchas:**
+- Without the `id` tie-break, which of 102 and 103 gets `row_num` 1 is arbitrary and can change between runs.
+- NULL amounts sort first in a `DESC` order in PostgreSQL and Oracle, last in MySQL. Use `NULLS LAST` (PostgreSQL, Oracle) or filter them out first.
+
+**What they check:** the three tie behaviours, from memory.
+
+### 2. Second-highest value
+
+**Task:** Return the second-highest distinct order amount.
+
+**Say first:** "Distinct values or positions?" Distinct, so `DENSE_RANK`; "what if there is no second value?" Return no row (or NULL). A tie at the top must not use up the second slot.
+
+**Query:**
+```sql
+SELECT DISTINCT amount
+FROM (
   SELECT amount, DENSE_RANK() OVER (ORDER BY amount DESC) AS rnk
   FROM orders
-) t WHERE rnk = 2;
-```
-Or without windows: `SELECT DISTINCT amount FROM orders ORDER BY amount DESC LIMIT 1 OFFSET 1;` — know both, mention the window version scales to "Nth per group."
+) t
+WHERE rnk = 2;
 
-### Top order per customer (top-N-per-group)
+-- without windows (returns NULL when there is no second value)
+SELECT MAX(amount) FROM orders
+WHERE amount < (SELECT MAX(amount) FROM orders);
+```
+
+**Does / You see:** both queries return one row.
+
+| amount |
+|--------|
+| 900.00 |
+
+**Edge cases / gotchas:**
+- Without `DISTINCT` the window version returns 900.00 twice, once per row tied at rank 2 (orders 105 and 106).
+- `RANK() = 2` would return nothing on this data: the two 1500s are both rank 1 and the next rank is 3.
+- `LIMIT 1 OFFSET 1` form: `SELECT DISTINCT amount FROM orders WHERE amount IS NOT NULL ORDER BY amount DESC LIMIT 1 OFFSET 1`. Oracle 12c+: `OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY`. TODO(verify): Oracle OFFSET/FETCH syntax not run here.
+
+**What they check:** `DENSE_RANK` for the Nth distinct value, plus duplicate handling.
+
+### 3. Top order per customer (top 1 per group)
+
+**Task:** For each customer, return their largest order.
+
+**Say first:** "If two orders tie for largest, return one or both?" Return one, the latest. Approach: `ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY amount DESC, created_at DESC)` in a subquery, keep `rn = 1`.
+
+**Query:**
 ```sql
-SELECT * FROM (
-  SELECT o.*, ROW_NUMBER() OVER (
-    PARTITION BY customer_id ORDER BY amount DESC) AS rn
+SELECT id, customer_id, amount
+FROM (
+  SELECT o.id, o.customer_id, o.amount,
+    ROW_NUMBER() OVER (
+      PARTITION BY o.customer_id
+      ORDER BY o.amount DESC, o.created_at DESC) AS rn
   FROM orders o
-) t WHERE rn = 1;
+) t
+WHERE rn = 1
+ORDER BY customer_id;
 ```
-**This is THE window-function question.** "Most expensive order per customer," "latest login per user," "top product per category" — all this exact shape. Memorize it. Change `rn = 1` to `rn <= 3` for top-3-per-group.
 
-### Running total
+**Does / You see:**
+
+| id | customer_id | amount |
+|----|-------------|--------|
+| 102 | 1 | 1500.00 |
+| 103 | 2 | 1500.00 |
+| 106 | 3 | 900.00 |
+
+**Edge cases / gotchas:**
+- Customer 3 has a tie (105 and 106 at 900). The `created_at DESC` tie-break picks 106; with only `amount DESC` the pick would be arbitrary.
+- If both tied rows should be returned, use `RANK()` instead of `ROW_NUMBER()`; customer 3 then returns 105 and 106.
+- A customer with only NULL amounts would rank a NULL first on PostgreSQL and Oracle; filter or use `NULLS LAST`.
+
+**What they check:** the top-N-per-group template and the tie-break decision.
+
+### 4. Top 2 per customer
+
+**Task:** For each customer, return their two largest orders.
+
+**Say first:** Same template, with `rn <= 2`. Say what a customer with one order returns (just that one).
+
+**Query:**
 ```sql
-SELECT order_date, amount,
-  SUM(amount) OVER (ORDER BY order_date
+SELECT id, customer_id, amount, rn
+FROM (
+  SELECT o.id, o.customer_id, o.amount,
+    ROW_NUMBER() OVER (
+      PARTITION BY o.customer_id
+      ORDER BY o.amount DESC, o.created_at DESC) AS rn
+  FROM orders o
+) t
+WHERE rn <= 2
+ORDER BY customer_id, rn;
+```
+
+**Does / You see:**
+
+| id | customer_id | amount | rn |
+|----|-------------|--------|----|
+| 102 | 1 | 1500.00 | 1 |
+| 101 | 1 | 500.00 | 2 |
+| 103 | 2 | 1500.00 | 1 |
+| 104 | 2 | 300.00 | 2 |
+| 106 | 3 | 900.00 | 1 |
+| 105 | 3 | 900.00 | 2 |
+
+**Edge cases / gotchas:**
+- Every customer here has exactly 2 orders, so all 6 rows come back. A customer with fewer than N rows just returns what it has.
+- The filter must sit outside the window query; `WHERE rn <= 2` in the same SELECT is an error.
+
+**What they check:** you can change N without rewriting the idea.
+
+### 5. Running total
+
+**Task:** Cumulative order amount in date order.
+
+**Say first:** "One running total overall, or restart per customer?" Overall (add `PARTITION BY customer_id` to restart). State the frame explicitly.
+
+**Query:**
+```sql
+SELECT id, created_at, amount,
+  SUM(amount) OVER (
+    ORDER BY created_at, id
     ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total
-FROM orders;
+FROM orders
+ORDER BY created_at, id;
 ```
-A cumulative sum — the window is "all rows from the start up to this one."
 
-### Compare to previous/next row (LEAD / LAG)
+**Does / You see:**
+
+| id | created_at | amount | running_total |
+|----|------------|--------|---------------|
+| 101 | 2024-03-01 | 500.00 | 500.00 |
+| 102 | 2024-03-05 | 1500.00 | 2000.00 |
+| 103 | 2024-03-06 | 1500.00 | 3500.00 |
+| 104 | 2024-03-07 | 300.00 | 3800.00 |
+| 105 | 2024-03-08 | 900.00 | 4700.00 |
+| 106 | 2024-03-09 | 900.00 | 5600.00 |
+
+**Edge cases / gotchas:**
+- If you omit the frame, the default with `ORDER BY` is `RANGE ... CURRENT ROW`, which treats rows with the same `ORDER BY` value as one unit: with `ORDER BY created_at` alone, two orders on the same date would show the same total. `ROWS` counts physical rows.
+- The window needs a tie-break in `ORDER BY` (here `id`) so rows with equal dates accumulate in a stable order.
+- The column is `created_at`, matching the schema. There is no `order_date` column here.
+
+**What they check:** the frame clause and the ROWS-versus-RANGE trap.
+
+### 6. Compare to the previous row (LAG)
+
+**Task:** Show each order with the previous order's amount and the change.
+
+**Say first:** "What should the first row show?" NULL, because there is no previous row (or a default via `LAG(amount, 1, 0)`). `LEAD` is the same looking forward.
+
+**Query:**
 ```sql
-SELECT order_date, amount,
-  LAG(amount) OVER (ORDER BY order_date) AS prev_amount,
-  amount - LAG(amount) OVER (ORDER BY order_date) AS change
-FROM orders;
+SELECT id, created_at, amount,
+  LAG(amount) OVER (ORDER BY created_at, id)          AS prev_amount,
+  amount - LAG(amount) OVER (ORDER BY created_at, id) AS change
+FROM orders
+ORDER BY created_at, id;
 ```
-`LAG` looks back, `LEAD` looks forward. For "day-over-day change," "gap between events." Impressive when it fits.
 
----
+**Does / You see:**
 
-## Why you can't just use GROUP BY
+| id | created_at | amount | prev_amount | change |
+|----|------------|--------|-------------|--------|
+| 101 | 2024-03-01 | 500.00 | NULL | NULL |
+| 102 | 2024-03-05 | 1500.00 | 500.00 | 1000.00 |
+| 103 | 2024-03-06 | 1500.00 | 1500.00 | 0.00 |
+| 104 | 2024-03-07 | 300.00 | 1500.00 | -1200.00 |
+| 105 | 2024-03-08 | 900.00 | 300.00 | 600.00 |
+| 106 | 2024-03-09 | 900.00 | 900.00 | 0.00 |
 
+**Edge cases / gotchas:**
+- First row is NULL for both columns; `NULL` minus anything is NULL.
+- For "previous order of the same customer" add `PARTITION BY customer_id`; the first order of each customer then shows NULL.
+- A calendar gap (no orders on a date) does not appear as a row; `LAG` looks at the previous row present, not the previous day.
+
+**What they check:** `LAG`/`LEAD` syntax and NULL at the edge.
+
+### 7. Why GROUP BY alone cannot return the whole row
+
+**Task:** Get the id of each customer's largest order using `GROUP BY` (the MySQL 5.7 fallback), and explain why the window version is cleaner.
+
+**Say first:** `GROUP BY customer_id` gives the maximum value but not which order holds it. To get the row, join the maximum back, and that join returns every tied row.
+
+**Query:**
 ```sql
--- This gives the MAX amount per customer, but LOSES which order it was:
-SELECT customer_id, MAX(amount) FROM orders GROUP BY customer_id;
--- To get the whole ORDER ROW at that max, you need the window version above.
+-- value only, row identity lost
+SELECT customer_id, MAX(amount) AS max_amount
+FROM orders
+GROUP BY customer_id
+ORDER BY customer_id;
+
+-- fallback: join the max back to the table
+SELECT o.id, o.customer_id, o.amount
+FROM orders o
+JOIN (SELECT customer_id, MAX(amount) AS max_amount
+      FROM orders GROUP BY customer_id) m
+  ON m.customer_id = o.customer_id AND m.max_amount = o.amount
+ORDER BY o.id;
 ```
-The reason window functions exist: GROUP BY can tell you the max value but not *which row* had it, and not while keeping the other columns. The `ROW_NUMBER` + filter pattern gets you the actual row. Explaining *why* GROUP BY isn't enough is the deep answer.
 
----
+**Does / You see:** first query
 
-## Dialect notes
+| customer_id | max_amount |
+|-------------|-----------|
+| 1 | 1500.00 |
+| 2 | 1500.00 |
+| 3 | 900.00 |
 
-- Window functions are standard in **Postgres, Oracle, SQL Server, and MySQL 8+**. Older MySQL (5.x) lacks them — you'd fall back to correlated subqueries or self-joins. You've used Oracle and MySQL, so mention you know the version boundary.
-- The subquery wrapper (`SELECT ... FROM (window query) WHERE rn = 1`) is needed because you can't filter on a window function in the same-level `WHERE` (it's computed after WHERE). Some dialects offer `QUALIFY` to skip the wrapper.
+Second query returns 4 rows for 3 customers:
 
----
+| id | customer_id | amount |
+|----|-------------|--------|
+| 102 | 1 | 1500.00 |
+| 103 | 2 | 1500.00 |
+| 105 | 3 | 900.00 |
+| 106 | 3 | 900.00 |
 
-## Common interview Q&A
+**Edge cases / gotchas:**
+- The tie on customer 3 gives two rows. Problem 3's `ROW_NUMBER` with a tie-break returns exactly one; this version cannot without extra logic.
+- `m.max_amount = o.amount` never matches a NULL maximum; customers whose orders are all NULL are dropped.
 
-**Q: "RANK vs DENSE_RANK vs ROW_NUMBER?"**
-The tie table above. RANK skips after ties, DENSE_RANK doesn't, ROW_NUMBER is always unique.
+**What they check:** why windows exist: keeping the row while ranking it.
 
-**Q: "Top N per group?"**
-`ROW_NUMBER() OVER (PARTITION BY group ORDER BY metric DESC)`, filter `<= N` in an outer query. The signature answer.
+## Drill order
 
-**Q: "Why not GROUP BY?"**
-GROUP BY collapses rows and loses the non-aggregated columns; you can't recover *which* row hit the max. Window functions keep the rows.
-
-**Q: "Why the subquery wrapper?"**
-Can't reference a window function in WHERE at the same level — it's computed after WHERE. Wrap and filter outside.
-
----
-
-## Weak areas to watch
-
-- **`PARTITION BY` = per-group restart** — the core idea. Don't confuse it with `GROUP BY` (which collapses).
-- **DENSE_RANK for "Nth distinct," ROW_NUMBER for "exactly one per row"** — the choice is the test.
-- **Memorize the top-N-per-group template** — it's the single most-asked window question.
-- **You must wrap-and-filter** — window functions can't go in WHERE directly.
-- **Know the MySQL 8+ boundary** — older versions need subqueries/self-joins instead.
-
----
-
-## Key takeaway
-
-> **Window functions are the senior SQL differentiator — most candidates can't write them cold, so reaching for `ROW_NUMBER() OVER (PARTITION BY ...)` on a top-per-group question instantly marks you as analytical.** Memorize the top-N-per-group template and the RANK/DENSE_RANK/ROW_NUMBER tie behavior, and be ready to explain *why* GROUP BY can't do it: it collapses the rows you need.
+Redo these first: **3** (top-1 per group with a tie-break), **2** (second-highest with `DENSE_RANK` and `DISTINCT`), **5** (running total with an explicit frame).

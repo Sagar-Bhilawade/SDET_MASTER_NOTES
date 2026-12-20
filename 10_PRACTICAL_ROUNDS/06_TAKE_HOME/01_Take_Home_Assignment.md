@@ -1,106 +1,130 @@
-# Take-Home Assignment — Scoping Guide
+# Take-Home Assignment: Scoping Drill
 
-## What it is
+Set a 15-minute timer. Read the task, write your scope table and README outline from memory (what to build, what to skip, why), then compare with the answer below. The skill being drilled is judgment under a time limit, not typing speed.
 
-The assignment they send you to do on your own time: *"Build an automation framework for this site,"* or *"Write tests for this API and send us the repo."* It's an open-ended deliverable with a time expectation, and it's graded by an engineer who will read your code. This note is about **scoping it right** — doing enough to stand out without sinking a weekend, and packaging it so it reads as senior work.
+## Drill: the typical prompt
 
----
+**Task:** "Automate the main flows of this demo shop (login, search, add to cart, checkout) and one backend endpoint. Use any framework. We expect about 3 hours. Send us a repo link."
 
-## Why it matters
+Questions to send before you start (two minutes, and it shows judgment):
+- Which language and framework do you prefer, or is it my choice?
+- Is the 3 hours a ceiling or a guide?
+- Is there an API spec or Swagger, and are test credentials provided?
+- How will you run it (their machine, CI)? Any browser or Node/Java version constraints?
 
-The take-home is a double-edged round. Done well, it's your strongest asset — a real repo that proves everything your resume claims, reviewed at leisure by someone who'll be impressed by craft. Done wrong, it's where good candidates get rejected: they either over-build (a week of work signalling poor prioritization) or under-build (a single test file that looks junior). The skill being tested is partly technical and partly **judgment** — can you scope, prioritize, and communicate trade-offs? That's exactly the senior signal.
+## Scope it
 
----
+| Part | Build | Skip (say so in the README) | Why |
+|------|-------|-----------------------------|-----|
+| Framework skeleton | Page objects, config via env, one fixture for login/test data | Custom reporters, plugin system | Structure is the signal, not extras |
+| UI tests | 2-3 happy paths (login, search, add to cart), 2-3 negatives (bad login, empty cart checkout) | Every field and every browser | Range beats volume |
+| API tests | Create + read-back + one negative + one schema check | Full CRUD matrix for every endpoint | Shows the pyramid: logic at API level |
+| One "senior" test | Either a mocked external call (payment) or API-assisted setup for a UI test | Visual regression, performance | One thing done well |
+| CI | One GitHub Actions workflow that runs the suite and uploads the report | Matrix across browsers, sharding | Proves it runs outside your laptop |
+| README | Decisions, trade-offs, how to run, what was skipped | Marketing language | Reviewers read this first |
+| Git history | A few meaningful commits | One "final" commit | Shows how you work |
 
-## The scoping principle
+## Folder structure
 
-**They are not grading raw coverage. They're grading engineering judgment.** A framework with 6 well-structured tests, a clean README, and a "here's what I'd do with more time" section beats 40 messy tests every time.
+```
+shop-tests/
+├── README.md
+├── package.json
+├── playwright.config.ts          # baseURL, retries, reporter from env
+├── .env.example                  # no real secrets, documents every variable
+├── .github/workflows/tests.yml
+├── pages/
+│   ├── login.page.ts
+│   ├── search.page.ts
+│   └── cart.page.ts
+├── fixtures/
+│   └── test-fixtures.ts          # extends test with page objects + api client
+├── api/
+│   └── users.client.ts           # thin wrapper over request context
+├── tests/
+│   ├── ui/
+│   │   ├── login.spec.ts
+│   │   └── cart.spec.ts
+│   └── api/
+│       └── users.spec.ts
+└── test-data/
+    └── users.ts
+```
 
-Budget the time they suggest — if they say "2-3 hours," do 3, not 10. Going massively over signals you can't prioritize; going way under signals low effort. The move is to **scope tight, build well, document the rest.**
+If the stack is Java: same idea (`pages/`, `api/`, `tests/`, `resources/`, `pom.xml`, TestNG, config from system properties). Pick the stack they ask for; if free choice, Playwright with TypeScript.
 
----
+Minimal CI file to copy (from the Playwright docs pattern):
 
-## What to actually build (the structure that reads senior)
+```yaml
+name: tests
+on: [push, pull_request]
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+```
 
-1. **A real framework skeleton, not a flat script.**
-   - Page Objects (or an API client layer for API assignments)
-   - Config separated from tests (base URL, credentials via env, not hardcoded)
-   - A fixture/setup layer for test data and auth
-   - Clear folder structure — this alone separates you from 80% of submissions
+**Does:** checks out the repo, installs Node and dependencies, installs one browser plus its system libraries, runs the tests, and uploads the HTML report even when tests fail. **You see:** a green or red run on every push and a downloadable report. The `if: ${{ !cancelled() }}` is what makes the report upload after a failure. See [GitHub Actions](../../02_PLAYWRIGHT/05_CICD_AND_EXECUTION/01_GitHub_Actions.md).
 
-2. **A focused set of tests that show range, not volume.**
-   - 2-3 happy paths
-   - 2-3 negative/boundary cases (proves you're a *tester*, not a dev writing smoke tests)
-   - One test that demonstrates something senior: data isolation, API-level validation of a UI action, or a mocked external dependency
+## README must-haves
 
-3. **CI config** — a GitHub Actions workflow that runs the suite. Even a simple one. It says "I ship, I don't just write."
+- [ ] **Run it in one command:** `npm ci && npx playwright install chromium && npx playwright test`, plus the env vars to set (point to `.env.example`).
+- [ ] **What is covered** (a short list) and **what is deliberately not**, with the reason for each skip.
+- [ ] **Architecture decisions, each with its cost:** for example "page objects: a locator change touches one file; cost: one more layer to read".
+- [ ] **Test data and isolation:** how data is created, how tests avoid collisions, how cleanup works.
+- [ ] **How API and UI tests relate** (where validation lives and why).
+- [ ] **Known limitations / flaky risks** you saw, stated honestly.
+- [ ] **With more time I would:** parallel tuning, visual checks, DB validation, more negatives, test reporting dashboard.
+- [ ] **Time spent:** the real number, for example "about 3 hours".
+- [ ] No secrets, no company or employer material anywhere in the repo.
 
-4. **A README that does the talking** (see below).
+## Time plan (a suggestion for a 3-hour brief)
 
-5. **Clean git history** — a few meaningful commits, not one giant "final" dump. Reviewers look.
+| Part | Hours |
+|------|:-----:|
+| Read the brief, send questions, decide scope | 0.25 |
+| Skeleton: config, page objects, fixture, env | 0.5 |
+| UI tests: 3 happy + 2-3 negatives | 0.75 |
+| API tests: create, read-back, negative, schema | 0.5 |
+| One senior test (mock or API-assisted setup) | 0.25 |
+| CI workflow, run it once on GitHub | 0.25 |
+| README and final cleanup (run from a fresh clone) | 0.5 |
+| **Total** | **3.0** |
 
----
+If it runs over, cut tests, never the README or the fresh-clone check.
 
-## The README is half the grade
+## What reviewers check
 
-Most candidates send code with a one-line README. Yours explains your *thinking*, which is what a senior reviewer is actually looking for. Include:
+- Clone, install, run: does it work in about a minute with the README alone?
+- Structure: page objects or API client, config outside the tests, no hardcoded URLs or credentials.
+- Assertions: every test verifies an outcome, and negatives assert the bad thing did not happen.
+- Test independence: any order, any one test alone, parallel safe.
+- Locators and waits: role/label locators, web-first assertions, no fixed sleeps.
+- Judgment: the README explains what was skipped and why.
+- History: a handful of meaningful commits.
+- Honesty: no claims the code does not back up.
 
-- **How to run it** — one command, clearly. If they can't run it in 60 seconds, you've lost points.
-- **Architecture decisions, with trade-offs.** *"I used fixtures over hooks because they compose and evaluate lazily; the cost is a steeper learning curve for someone new to the framework."* This paragraph is where you win. Every decision, one cost.
-- **What I tested and why** — and what I deliberately left out. *"I covered the happy path and top negatives at UI level, and pushed field validation to the API layer for speed. I didn't automate the rare edge cases — they'd be manual until they earn automation."*
-- **"With more time I would..."** — scaling parallelism, visual testing, more negative coverage, DB validation. This turns a small submission into evidence of a big-picture thinker.
+## Common mistakes
 
----
-
-## Worked scoping example
-
-**Assignment:** "Write UI + API automation for this demo e-commerce site. ~3 hours."
-
-**Scope it as:**
-| Deliverable | Effort | Why |
-|-------------|:------:|-----|
-| Playwright + TS skeleton, POM, config | 45 min | Structure = the senior signal |
-| Login + add-to-cart happy path (UI) | 30 min | Core flow |
-| 2 negatives: invalid login, out-of-stock | 30 min | Proves tester instinct |
-| API: create order, validate body + schema | 30 min | Shows you push down the pyramid |
-| One mocked external call (payment) | 20 min | Senior touch |
-| GitHub Actions workflow | 15 min | "I ship" |
-| README with decisions + "more time" | 30 min | Half the grade |
-
-Total ~3.5 hrs, and every piece signals something. **Not** 30 UI tests and no README.
-
----
-
-## Common interview Q&A (the follow-up discussion)
-
-The take-home almost always has a review call. Prepare to defend every decision.
-
-**Q: "Walk me through your framework."**
-Same as your [Project Stories](../../07_INTERVIEW_PREP/02_PROJECT_STORIES/02_Project_Stories.md) muscle — decisions with costs, not a file tour.
-
-**Q: "Why did you structure it this way?"**
-Have a reason per layer. "Config separate so it runs in any environment; POM so a selector change touches one file."
-
-**Q: "What would you add with more time?"**
-Your README already answered this — repeat it confidently. Parallelism tuning, DB validation, visual tests, broader negatives.
-
-**Q: "Why only N tests?"**
-*"I scoped to demonstrate range and structure within the time, not maximize count. Coverage is about risk — I'd prioritize by what's most likely to break in production."* Judgment, framed as a strength.
-
----
-
-## Weak areas to watch
-
-- **Don't over-build.** A 15-hour submission signals poor prioritization, not dedication. Budget their stated time.
-- **Don't send a flat script.** Structure — POM, config, fixtures — is the single biggest differentiator, even with few tests.
-- **Don't skip the README.** Code without explained decisions reads as junior no matter how good the code is.
-- **Don't hardcode credentials/URLs.** Env/config. A reviewer notices instantly, and it's a security-hygiene red flag.
-- **Don't send one giant commit.** Clean, meaningful history signals how you actually work.
-- **Make it run in one command.** If setup is fiddly, the reviewer's first impression is friction.
-- **Only real assertions.** A take-home full of click-scripts with no meaningful assertions fails hardest — you're the *testing* hire.
-
----
-
-## Key takeaway
-
-> **Scope tight, build well, document the thinking — a 6-test framework with a decisions-and-trade-offs README beats 40 messy tests.** The take-home grades judgment as much as code: the structure (POM, config, fixtures, CI) and the README's "why I chose this, what it costs, what I'd add next" are where a senior reviewer decides you're worth 20-24. Never confuse coverage volume with quality of engineering.
+- Over-building: 30 UI tests and no README signals poor prioritization.
+- A flat script in one file, no structure.
+- One-line README, or a README that only says "run npm test".
+- Hardcoded base URL, user, or password in the tests.
+- Tests that click through without asserting anything.
+- Tests that depend on each other or on pre-existing data.
+- One giant commit.
+- Never running it from a fresh clone, so it fails on the reviewer's machine (missing `.env.example`, missing install step).
+- Leaving the "walk me through your framework" call unprepared: have a reason for each folder (see [Framework Design](../../02_PLAYWRIGHT/02_FRAMEWORK/01_Framework_Design.md) and [Page Object Model](../../02_PLAYWRIGHT/02_FRAMEWORK/02_Page_Object_Model.md)).

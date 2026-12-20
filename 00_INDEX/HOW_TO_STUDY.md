@@ -40,11 +40,12 @@ Each day, study together by voice:
 5. Fix, repeat until it is by heart
 6. Note the gaps in PROGRESS_TRACKER.md (read / revision dates)
 
-Two note templates (see `NOTE_TEMPLATE.md`):
+Three note templates (see `NOTE_TEMPLATE.md`):
 - **A, technical notes:** explain the topic, then one answer
 - **B, delivery notes:** the answer is the note, plus "why each piece is there" and "if they interrupt"
+- **C, practical drills (folder 10):** a task, then solution; cover the answer, solve it aloud in the time limit, then compare. No spoken answer; the drill order at the end says what to redo first
 
-Keep Weak Areas to Watch in every note. It is what you skim in the last hour.
+Keep Weak Areas to Watch in every A and B note. It is what you skim in the last hour.
 
 ## Per-Topic Method
 

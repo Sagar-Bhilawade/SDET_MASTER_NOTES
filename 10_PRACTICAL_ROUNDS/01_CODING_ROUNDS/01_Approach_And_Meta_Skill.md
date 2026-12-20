@@ -1,104 +1,69 @@
-# Live Coding — Approach & the Meta-Skill
+# Live Coding: Approach and the 5-Step Method
 
-## What it is
+Method note for any live-coding problem. Read it once, then run the five steps on every problem in the sibling files ([strings](02_String_Problems.md), [arrays](03_Array_And_Collection_Problems.md), [counting/maps](04_Counting_And_Map_Problems.md)). Practice by covering the answer, solving aloud in 5-10 minutes, then comparing.
 
-How to *run* a live-coding round — the shared-screen, 20-30-minute problem. For an SDET this is rarely hard DSA; it's string/array/collection manipulation and logic you narrate cleanly. This note is the process that wins the round regardless of the specific problem. The actual problems live in the sibling files: [strings](02_String_Problems.md), [arrays/collections](03_Array_And_Collection_Problems.md), [counting/maps](04_Counting_And_Map_Problems.md), [logic/numbers](05_Logic_And_Number_Problems.md).
+## The 5-step method
 
----
+### 1. Restate
+Say the task back in one sentence and confirm it.
+> "So I return the first character that appears exactly once, and I return null if none does. Right?"
 
-## Why it matters
+### 2. Ask about inputs
+Ask before typing. Empty or null input, case, whitespace, duplicates, negatives, size, and what to return when there is no answer.
+> "Is 'A' the same as 'a'? What should I return for an empty string?"
 
-You cannot bluff this round — the interviewer watches you think. And here's the thing most candidates miss: **they're not grading whether you reach the optimal solution. They're grading how you work.** Can you decompose a problem, handle edge cases, catch your own bugs, and communicate while coding? A candidate who talks through a slightly sub-optimal solution and tests it beats one who silently writes perfect code, because testing is fundamentally a communication job — and you're the *testing* hire.
+### 3. State the approach and complexity
+Name the data structure, the passes, and the Big-O before writing code.
+> "One pass to count with a map, one pass to find the first count of 1. O(n) time, O(k) space."
 
----
+### 4. Code while narrating
+Say what each block does as you write it. If stuck, say the brute force and the bottleneck aloud.
+> "Now the counting loop: merge adds one to the existing count, or starts at one."
 
-## The 5-step method (run this every single time)
+### 5. Test by hand
+Trace one small real input line by line, then run your edge-case list against the code.
+> "For 'swiss': s=3, w=1, i=1. Second pass hits 'w' first, so it returns 'w'. Empty string returns null."
 
-### 1. Restate the problem
-> "So I need to take a string and return the first character that doesn't repeat — is that right? And by 'repeat' you mean appears more than once anywhere in the string?"
+## Say-it-aloud script
 
-Catches a misunderstanding *before* you burn 10 minutes solving the wrong thing. Costs 15 seconds, saves the round.
+Use this as a skeleton and swap in the problem:
 
-### 2. Ask about edge cases up front
-This is **the SDET signal** — it's literally your job to think about inputs. Ask before coding:
-- Empty input? Null?
-- Case sensitivity? ("Is 'A' the same as 'a'?")
-- Duplicates? Whitespace? Special characters?
-- Size — could it be huge? (hints at complexity constraints)
-- What to return when there's no answer? (null, -1, throw, empty?)
+1. "Let me restate it: I take X and return Y. Correct?"
+2. "A few questions: can the input be empty or null? Is it case sensitive? What do I return when there is no answer?"
+3. "My first idea is the brute force: nested loops, O(n squared). The bottleneck is the repeated search."
+4. "I can fix that with a map/set so each lookup is O(1). That gives O(n) time and O(n) space."
+5. "I'll write it now. First the setup, then the loop, then the return."
+6. "Let me trace [small example]. After step one the state is ... and the result is ..."
+7. "Edge cases: empty returns ..., single item returns ..., duplicates return ... "
+8. "If I had more time I would add tests for those cases, and I could cut space with two pointers if the input is sorted."
 
-A pure developer starts coding. You ask about inputs first. That contrast is visible and it's worth points.
+## Complexity cheat lines
 
-### 3. State your approach out loud before coding
-> "I'll use a HashMap to count each character in one pass, then scan the string again and return the first char with a count of one. That's O(n) time, O(n) space."
+| Pattern | Say |
+|---------|-----|
+| Single loop | "O(n) time, O(1) space" |
+| Loop plus map or set | "O(n) time, O(k) space where k is distinct items" |
+| Nested loops | "O(n squared) time, fine as a starting point" |
+| Sort first | "O(n log n) for the sort, dominates the rest" |
+| Two pointers on sorted data | "O(n) time, O(1) extra space" |
+| Binary search on sorted data | "O(log n)" |
+| String `+=` in a loop (Java) | "O(n squared) because each step copies; use StringBuilder for O(n)" |
+| Map get/put | "O(1) average" |
 
-Lets the interviewer redirect you cheaply if you're heading the wrong way. If they nod, you're safe to code. If they say "can you do it without extra space?", you just saved yourself from coding the wrong solution.
+## Common mistakes
 
-### 4. Write it, narrating as you go
-Talk while you type. "Now I'll loop through the characters... using `merge` to increment the count..." A wrong turn caught out loud is recoverable; silent floundering isn't. Silence also reads as "I don't know what I'm doing" even when you do.
+- Coding in silence. The narration is part of what is graded.
+- Skipping the input questions and the final hand trace.
+- Saying "done" when the code compiles, without tracing a small input.
+- Returning a sentinel such as `Integer.MIN_VALUE` or `-1` that can also be a valid answer; ask what to return instead.
+- Using a plain `HashMap` or `HashSet` when order matters; use `LinkedHashMap`/`LinkedHashSet` (JS `Map`/`Set` already keep insertion order).
+- Comparing boxed Java values with `==` instead of `.equals()`.
+- Over-engineering. Clean and correct beats clever.
+- Panic-editing when a bug shows up. Say "let me trace where it diverges" and walk the input.
+- Practicing only in an IDE. Use a plain editor, no autocomplete, to match the round.
 
-### 5. Test your own solution — THIS is where you win
-When the code compiles, don't say "done." Say:
-> "Let me trace an example through it." — walk a real input line by line, out loud.
-> "Now let me check the edge cases I asked about: empty string returns null, all-duplicates returns null, single char returns that char."
+## Drill order
 
-Then name the tests you'd write:
-> "As tests I'd cover: happy path, empty, single character, all-same, and one with mixed case."
-
-**No pure developer does this instinctively. You do, because it's your discipline.** This single habit is why an SDET out-scores a stronger coder in this round.
-
----
-
-## Complexity — state it unprompted
-
-Always say the time and space complexity without being asked:
-> "This is O(n) time and O(n) space for the map."
-
-If they ask "can you do better?", you usually can't beat O(n) time for these, but you can sometimes cut space (two-pointer, in-place). Have the trade-off ready: *"I can drop to O(1) space with a two-pointer, but the map version is more readable — which matters more here?"* Asking that question is itself senior.
-
-Quick reference — the complexities you'll cite:
-| Operation | Complexity |
-|-----------|-----------|
-| HashMap get/put | O(1) average |
-| Sorting | O(n log n) |
-| Single loop | O(n) |
-| Nested loop | O(n²) |
-| Binary search (sorted) | O(log n) |
-
----
-
-## Practice discipline
-
-- **Practice on a plain editor** (Notepad, an online pad) — the round has no autocomplete, no red squiggles. If you only ever code in a full IDE, you'll fumble syntax under pressure.
-- **Drill both languages.** Java (legacy stack) and TypeScript/JS (modern stack). Mixing Java syntax into a TS answer under pressure reads as shallow — see the [Java idioms](06_Java_Idioms_And_Gotchas.md) and [TypeScript idioms](07_TypeScript_Idioms_And_Gotchas.md) files.
-- **Time yourself.** Target: understand + approach in 5 min, code in 10, test in 5.
-- **Say it out loud when you practice.** The narration is a skill; it doesn't appear for free on the day.
-
----
-
-## Common interview Q&A
-
-**Q: "Just solve it however you like."**
-Still run the method. Restate, ask edge cases, state approach, narrate, test. The freedom is a trap — the structure is what's graded.
-
-**Q: "You have a bug."**
-Don't panic-edit. "Let me trace through where it diverges." Walk it calmly. Finding your own bug methodically scores *higher* than never having one — it's exactly the debugging skill they're hiring.
-
-**Q: "How would you test this function?"**
-The gift question for an SDET. Happy path, empty, null, boundaries, one malformed input. This is where you pull ahead — answer it thoroughly even if unasked.
-
----
-
-## Weak areas to watch
-
-- **Don't code in silence.** The narration *is* the assessment.
-- **Don't skip the edge-case questions** — for an SDET that's the whole differentiator.
-- **Don't over-engineer.** Clean and correct in 25 minutes beats a design-pattern showcase.
-- **Don't forget to test your own code.** The single most common missed opportunity. You're the testing candidate — act like it.
-- **Don't stay stuck silently.** If blocked, think out loud: "The brute force is O(n²)... can I trade space for time with a map?" They'll often nudge you.
-
----
-
-## Key takeaway
-
-> **They grade how you work, not whether you hit optimal — so restate, ask edge cases, state complexity, narrate, and above all test your own solution out loud.** That last habit is why an SDET beats a stronger pure coder in this round: enumerating inputs and verifying outputs is your literal job. Run the 5-step method every time, even when told "just solve it."
+1. Run all 5 steps aloud on "first non-repeating character" ([strings](02_String_Problems.md) #4).
+2. Run them on Two Sum ([arrays](03_Array_And_Collection_Problems.md) #1), stating brute force then the map.
+3. Run them on Group Anagrams ([counting/maps](04_Counting_And_Map_Problems.md) #8) and finish with the edge-case list.

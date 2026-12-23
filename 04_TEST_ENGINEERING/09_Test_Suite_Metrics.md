@@ -113,7 +113,7 @@ At 20 LPA you're expected to defend automation investment to engineering manager
 
 > "The number I anchored on was first-attempt pass rate, because it's the one that can't be gamed. Final pass rate always looks good once retries are on — it tells you the suite eventually went green, not that it's stable.
 >
-> On the legacy suite we got flakiness to under 2% by replacing hard sleeps with Fluent Waits. What I'd emphasize is that the figure only means something if it's measured on first attempt rather than after retries. That distinction is the whole point.
+> On the legacy suite we got flakiness down by replacing hard sleeps with Fluent Waits. What I'd emphasize is that the figure only means something if it's measured on first attempt rather than after retries. That distinction is the whole point.
 >
 > Alongside that I watched execution time as a trend rather than a target. A suite that grows from 8 to 12 minutes over two quarters is telling you something, and you want to catch that while it's a tuning problem rather than a re-architecture problem.
 >

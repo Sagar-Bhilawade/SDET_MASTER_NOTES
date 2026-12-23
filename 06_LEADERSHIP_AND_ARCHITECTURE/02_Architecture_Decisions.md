@@ -109,7 +109,7 @@ Every senior engineer knows every choice has a cost. Naming yours is what makes 
 
 **How to frame it:**
 
-> "The framework is built around four decisions: page objects, fixtures for setup, storage state for auth, and API seeding for data. Together they're why the suite stays fast — feedback loop down from 40 minutes to 12 — and maintainable through UI changes.
+> "The framework is built around four decisions: page objects, fixtures for setup, storage state for auth, and API seeding for data. Together they're why the suite stays fast — feedback loop kept practical — and maintainable through UI changes.
 >
 > The one I'd highlight as a genuine trade-off is storage state. It's the largest performance win available — one login instead of three hundred. But it means the vast majority of tests never exercise the login flow, which is the single most-used path in the product. So that has to be covered deliberately and separately, or you've optimized your way into a blind spot in the most important flow you have.
 >

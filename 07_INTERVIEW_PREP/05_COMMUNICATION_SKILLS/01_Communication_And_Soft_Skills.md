@@ -141,7 +141,7 @@ Ask. *"When you say scale — do you mean number of tests, team size, or environ
 | "We use page objects." | "We use page objects — it centralizes locators, and the cost is an indirection layer that can hide what a test does." |
 | "Playwright is better than Selenium." | "Playwright fits our constraints. For a Java team with a working grid, I'd choose Selenium." |
 | "I fixed the flaky test." | "I reproduced it under stress, diffed a passing and failing trace, and found shared data. The fix was isolation, not a timeout." |
-| "We have 300 tests." | "300+ scenarios at 90% regression coverage — and I track first-attempt pass rate, because retries make final pass rate misleading." |
+| "We have 300 tests." | "a broad regression suite at 90% regression coverage — and I track first-attempt pass rate, because retries make final pass rate misleading." |
 
 The pattern: **senior answers include the cost, the reasoning, and the boundary conditions.**
 

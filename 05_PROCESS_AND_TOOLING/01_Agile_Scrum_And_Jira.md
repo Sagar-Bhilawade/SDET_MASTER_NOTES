@@ -146,6 +146,12 @@ What they're really assessing: **do you work with the team, or after it?** The w
 
 ---
 
+### Q6: "Requirements change after your test cases are ready. What do you do?"
+
+**A:** "In Agile that is normal, so I assess rather than resist. I find out exactly what changed, update the test cases, and prioritise by risk and the time left. I tell the team early what it does to effort and timeline, and what I would defer if the date can't move. Then the stakeholders choose." (More in `07_INTERVIEW_PREP/08_SITUATIONAL_SCENARIOS`.)
+
+---
+
 ## Weak Areas to Watch
 
 ❌ **Don't describe QA as a phase at the end**

@@ -48,8 +48,8 @@ likely to look green locally and flake in CI. The review gate matters more here.
 
 ## 5. Real project example
 
-In CIP_LEGACY I built the hybrid Selenium + RestAssured framework (TestNG, Maven, Jenkins) with 300+
-automated scenarios and under 2% flakiness through Fluent Waits. If I were adding AI help there today,
+In CIP_LEGACY I built the hybrid Selenium + RestAssured framework (TestNG, Maven, Jenkins) with
+automated scenarios and reduced flakiness through Fluent Waits. If I were adding AI help there today,
 the safest wins are locator review, exception explanation and RestAssured drafts — not generating whole
 suites.
 

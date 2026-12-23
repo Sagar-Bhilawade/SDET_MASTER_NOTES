@@ -21,7 +21,7 @@ You're at 13.1 LPA targeting 20-24. That's a 55-85% jump, which is achievable bu
 The proof behind the number, all from the resume:
 
 - **BASES_PLAYWRIGHT (Jan 2025 – present):** Playwright, TypeScript, Azure DevOps. CI-ready execution. AI-assisted workflows, about 30% efficiency gain.
-- **CIP_LEGACY (Nov 2022 – Dec 2024):** Selenium, Java, RestAssured, TestNG, Maven, Jenkins. 300+ scenarios, flakiness under 2%.
+- **CIP_LEGACY (Nov 2022 – Dec 2024):** Selenium, Java, RestAssured, TestNG, Maven, Jenkins. regression scenarios, flakiness reduction.
 - **Certifications:** ISTQB CTFL (Feb 2026), Azure AZ-900 (Jan 2026). **Two Quarterly Awards** at NielsenIQ.
 
 Two stacks, framework ownership, certifications and awards: that is the case for 20-24.
@@ -42,7 +42,7 @@ Stop talking after you say the number. The silence is theirs to fill.
 
 ### "That's a big hike over your current."
 
-> "It is a big step relative to my current, and I'd argue my current is the anomaly, not my ask. If you look at what the market pays for real Playwright framework experience, plus a legacy Selenium stack and ISTQB and Azure certification, 20 to 24 is where it sits. I'm not asking for a premium; I'm asking to be paid market for the role you're hiring for. I've owned framework design, cut a CI feedback loop from 40 minutes to 12, and worked across both paradigms, and I'm happy to walk you through any of that."
+> "It is a big step relative to my current, and I'd argue my current is the anomaly, not my ask. If you look at what the market pays for real Playwright framework experience, plus a legacy Selenium stack and ISTQB and Azure certification, 20 to 24 is where it sits. I'm not asking for a premium; I'm asking to be paid market for the role you're hiring for. I've owned framework design, worked on CI feedback loops, and worked across both paradigms, and I'm happy to walk you through any of that."
 
 ### "Why are you leaving?"
 

@@ -18,8 +18,8 @@ You're applying at volume through the [job pipeline](../../../JOB_PIPELINE/), so
 
 ## Project example
 
-For a data-heavy analytics company (your natural fit): the prep card writes itself —
-1. *Emphasize:* BASES Playwright data-validation + DB testing; the two-track range.
+For a data or analytics company: the prep card writes itself —
+1. *Emphasize:* your SQL/database validation work (CIP_LEGACY), API-assisted setup in BASES Playwright, and the two-track range.
 2. *They'll probe:* how you validate large datasets, test-data isolation, DB-to-UI consistency.
 3. *My gap to defend:* if they use a tool I don't (e.g. a specific data pipeline), acknowledge and bridge from what I know.
 4. *Questions:* suite health, framework state, data-seeding strategy.
@@ -39,11 +39,11 @@ Fill the bracketed parts from your 4-line prep card. The sample below assumes a 
 
 ### "Why do you want to work here?"
 
-> "You're moving from Selenium to Playwright, and that's the exact transition I've lived. I spent two years on an enterprise Selenium and Java stack, with over 300 scenarios and flakiness under 2%, and then owned a Playwright and TypeScript framework where I cut the CI feedback loop from 40 minutes to 12. So I can contribute from week one instead of ramping up, and I understand both what you'd keep and what you'd leave behind. I'd also like to learn how you approach test strategy at your scale, because that's the direction I'm growing in."
+> "You're moving from Selenium to Playwright, and that's the exact transition I've lived. I spent two years on an enterprise Selenium and Java stack, with many automated scenarios and flakiness reduction work, and then owned a Playwright and TypeScript framework where I worked on the CI feedback loop. So I can contribute from week one instead of ramping up, and I understand both what you'd keep and what you'd leave behind. I'd also like to learn how you approach test strategy at your scale, because that's the direction I'm growing in."
 
 ### "What do you know about what we do?"
 
-> "From your job description and your engineering posts, you run a data-heavy product with a TypeScript front end and a Java backend, and you're consolidating on one automation framework. That maps to my experience on two fronts: validating data-heavy analytics products, including database-to-UI consistency, and building API-assisted setup so UI tests start from a reliable state. What I'd want to understand is the current state of the suite: flakiness, CI time and who owns it. That tells me where I'd make the biggest difference in the first ninety days."
+> "From your job description and your engineering posts, you run a data-heavy product with a TypeScript front end and a Java backend, and you're consolidating on one automation framework. That maps to my experience on two fronts: SQL-backed validation of database-to-UI consistency, and building API-assisted setup so UI tests start from a reliable state. What I'd want to understand is the current state of the suite: flakiness, CI time and who owns it. That tells me where I'd make the biggest difference in the first ninety days."
 
 The "What do you know" answer is a **model with placeholder facts**. Replace "your job description and your engineering posts" with what you actually read. Never state a fact about the company you didn't verify.
 
@@ -77,13 +77,13 @@ Your two-track story is an asset because you can aim it. Read the company, then 
 > Framework ownership, CI, UI+API in one framework, AI-assisted workflows. Selenium is your "range" mention, not your lead.
 
 **Enterprise / services / Java shop / mature suite** → Lead Selenium + Java depth.
-> ThreadLocal parallel stability, flakiness under 2%, RestAssured, SQL/DB validation, Jenkins. Playwright becomes "and I've also moved a team to modern tooling" — which is *exactly* what a legacy shop modernizing wants to hear.
+> ThreadLocal parallel stability, flakiness reduction, RestAssured, SQL/DB validation, Jenkins. Playwright becomes "and I've also moved a team to modern tooling" — which is *exactly* what a legacy shop modernizing wants to hear.
 
 **Cypress shop** → Lead Playwright, but be ready to compare honestly.
 > Know why Playwright beats Cypress (multi-tab/context, true parallelism, cross-browser) *and* where Cypress is genuinely nice (DX, time-travel debugging). Don't trash their tool — you might be brought in to migrate it. See [Tool Selection](../../06_LEADERSHIP_AND_ARCHITECTURE/01_Tool_Selection_Framework.md).
 
-**Data / analytics domain (like your BASES work)** → Lean into DB validation + data-heavy testing.
-> This is where your SQL, database testing strategy, and data-management notes shine. You've validated data-heavy products for years — say so.
+**Data / analytics domain** → Lean into DB validation and data testing.
+> This is where your SQL, database testing strategy, and data-management notes shine. Say only what you did: SQL checks between API, UI and database state on CIP_LEGACY. Do not claim a domain the resume doesn't name.
 
 ### Questions to ask them (and why)
 

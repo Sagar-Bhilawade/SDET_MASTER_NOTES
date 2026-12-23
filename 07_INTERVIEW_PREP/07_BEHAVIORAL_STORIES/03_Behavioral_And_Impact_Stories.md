@@ -20,7 +20,7 @@ They can verify your technical skill in an hour. What they're really deciding is
 
 Your core narrative — the **two-track story** — is the project example for every story:
 
-- **Track 2 (Nov 2022 – Dec 2024): CIP_LEGACY.** Selenium, Java, RestAssured, TestNG, Maven, SQL, Jenkins. 300+ scenarios, flakiness under 2%.
+- **Track 2 (Nov 2022 – Dec 2024): CIP_LEGACY.** Selenium, Java, RestAssured, TestNG, Maven, SQL, Jenkins. Regression scenarios, flakiness reduction.
 - **Track 1 (Jan 2025 – present): BASES_PLAYWRIGHT.** Playwright, TypeScript, Azure DevOps. UI E2E with API-assisted setup/cleanup.
 
 Why the arc works: not "I learned a new tool" but *"I've built automation in two very different paradigms and understand why each fits its context."*
@@ -35,7 +35,7 @@ Why the arc works: not "I learned a new tool" but *"I've built automation in two
 
 ### 1. A technical problem you solved — flakiness
 
-> "The legacy suite, over 300 scenarios, had tests failing intermittently with no code change, and the team had started treating red as normal. My job was to make it trustworthy again. I refused to fix blind: I reproduced the failures under stress until I had a reliable failure rate, then compared a passing and a failing run. The divergence pointed at shared test data, with tests colliding when the scheduler overlapped them. I fixed it structurally, with per-test data and cleanup, and replaced hard sleeps with Fluent Waits. Flakiness fell under 2% on first attempt. The lesson: don't touch a test until you can reproduce the failure."
+> "The legacy suite, with a broad regression set, had tests failing intermittently with no code change, and the team had started treating red as normal. My job was to make it trustworthy again. I refused to fix blind: I reproduced the failures under stress until I had a reliable failure rate, then compared a passing and a failing run. The divergence pointed at shared test data, with tests colliding when the scheduler overlapped them. I fixed it structurally, with per-test data and cleanup, and replaced hard sleeps with Fluent Waits. Flakiness fell on first attempt. The lesson: don't touch a test until you can reproduce the failure."
 
 ### 2. A time you disagreed with someone
 
@@ -94,10 +94,10 @@ Each story below is the **full STAR detail, for discussion and follow-ups**. The
 
 **Strongest option: test flakiness.** You have real material — a parallel suite, data collisions, structural fixes.
 
-> **S:** The legacy suite — 300+ scenarios — had a persistent flakiness problem. Tests failing intermittently with no code change, just sometimes red.
+> **S:** The legacy suite — a broad regression set — had a persistent flakiness problem. Tests failing intermittently with no code change, just sometimes red.
 > **T:** Team had started treating red as normal, which is the real damage. My job was to make the suite trustworthy again.
 > **A:** Refused to fix blind. Reproduced under stress at high parallelism until I had a reliable failure rate. Compared a passing and a failing run — the divergence pointed at shared test data. Tests colliding when the scheduler happened to overlap them. Fixed structurally: every test generates its own data through a fixture, with cleanup in teardown. Deliberately did not raise the retry count, because that would have hidden it.
-> **R:** Flakiness came down to **under 2%** — and that's measured on first attempt, not after retries. The mechanism was replacing hard sleeps with Fluent Waits: waiting on the actual condition instead of guessing at a duration. What I took from it is that the discipline is refusing to touch the test before you can reproduce it. Otherwise you can't tell whether your fix worked or the flake just didn't show up that run.
+> **R:** Flakiness came down — and that's measured on first attempt, not after retries. The mechanism was replacing hard sleeps with Fluent Waits: waiting on the actual condition instead of guessing at a duration. What I took from it is that the discipline is refusing to touch the test before you can reproduce it. Otherwise you can't tell whether your fix worked or the flake just didn't show up that run.
 
 ---
 
@@ -192,7 +192,7 @@ Sixty seconds, professional only, ending at why you're in this room. Use the two
 - **"We" for everything.** Separate "I" from "we" so they can credit you.
 - **No reflection.** A story with no lesson reads as self-promotion.
 - **Unverified stories.** Stories 2, 4 and 5 are drafts. Don't tell one you didn't live.
-- **Crossing metrics.** Under 2% flaky and 300+ scenarios are the legacy suite.
+- **Crossing metrics.** Flaky-test reduction and regression scenarios are the legacy suite.
 - **Criticizing your current employer.** Never.
 
 ---

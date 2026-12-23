@@ -129,7 +129,7 @@ Suite is slow
 
 **How to frame it:**
 
-> "On the Playwright suite, we took the CI/CD feedback loop from **40 minutes to 12** on Azure DevOps.
+> "On the Playwright suite, we worked on the CI/CD feedback loop on Azure DevOps.
 >
 > The thing I'd point out is that the gap isn't mainly Playwright being faster per action — it's the architecture around the tests. Authentication happens once through storage state rather than per test, which at 300 tests is the difference between one login and three hundred. Setup goes through the API rather than clicking through the UI. Parallel workers multiply whatever's left.
 >

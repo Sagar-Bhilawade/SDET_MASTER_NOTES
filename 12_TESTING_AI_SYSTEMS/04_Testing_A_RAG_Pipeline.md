@@ -87,7 +87,7 @@ regression; tiny datasets (scores jump around).
 ## 5. Real project example (honest bridge)
 
 No production RAG experience — say so. How I'd approach: treat the dataset like a regression suite
-(my CIP_LEGACY habit: 300+ scenarios with clear expected results), the thresholds like quality gates
+(my CIP_LEGACY habit: a broad scenario set with clear expected results), the thresholds like quality gates
 in CI (Azure DevOps in BASES_PLAYWRIGHT), and the reporting like Allure — a per-case
 table with scores. Load/latency of the answer endpoint is a JMeter job, where my P90/P95 reading
 experience directly applies.

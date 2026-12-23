@@ -105,6 +105,11 @@ right behavior.
 I raise specific questions with examples, document the agreed behavior, and avoid
 automating until expected results are clear.
 
+If the BA is unavailable: check the story, acceptance criteria and Jira first, ask a
+developer, log specific questions (for an upload: size, formats, duplicates, empty file),
+test the clear areas meanwhile, and confirm with the BA when back. Full answer in
+`07_INTERVIEW_PREP/08_SITUATIONAL_SCENARIOS`.
+
 ### Q: What makes a requirement testable?
 
 Clear input, action, expected result, data, role, environment, and observable pass/fail

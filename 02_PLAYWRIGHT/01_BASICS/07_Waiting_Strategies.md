@@ -175,7 +175,7 @@ await page.waitForTimeout(5000);
 
 ## Project example
 
-**REAL (resume, CIP_LEGACY, Selenium):** replaced hard sleeps with dynamic Fluent Waits and reduced flaky tests to under 2% across 300+ automated scenarios. That is the honest "wait for a condition, not time" story.
+**REAL (resume, CIP_LEGACY, Selenium):** replaced hard sleeps with dynamic Fluent Waits and reduced flaky tests across automated regression scenarios. That is the honest "wait for a condition, not time" story.
 
 **Playwright side (standard practice):** web-first assertions and event/response waits instead of hard waits, so tests wait for real app state.
 

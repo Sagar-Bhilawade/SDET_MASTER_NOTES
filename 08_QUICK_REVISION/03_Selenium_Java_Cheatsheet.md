@@ -33,7 +33,7 @@ Priority: `id` → `name` → `cssSelector` → `xpath` (slowest, most brittle b
 - **Explicit (`WebDriverWait` + `ExpectedConditions`):** wait for a specific condition on a specific element.
 - **Fluent:** explicit + custom polling interval + ignored exceptions.
 
-**THE mixing problem:** setting implicit AND explicit waits together makes timeouts **compound unpredictably** — a 10s implicit + 10s explicit can wait far longer or behave erratically. **Rule: pick explicit-only.** Replacing hard `Thread.sleep` with Fluent Waits is what drove your flakiness under 2%.
+**THE mixing problem:** setting implicit AND explicit waits together makes timeouts **compound unpredictably** — a 10s implicit + 10s explicit can wait far longer or behave erratically. **Rule: pick explicit-only.** Replacing hard `Thread.sleep` with Fluent Waits is what drove your flakiness down.
 
 ---
 

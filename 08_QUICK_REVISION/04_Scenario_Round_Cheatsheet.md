@@ -63,7 +63,7 @@
 | **First-attempt pass rate** | The honest flakiness number — before retries hide it. |
 | **Escape rate** | Bugs that reached production — did testing actually catch things? |
 | **CI feedback time** | How fast devs learn they broke something. |
-| **Flaky rate** | Tests that fail without a code change (yours: under 2%). |
+| **Flaky rate** | Tests that fail without a code change ). |
 | **Coverage** | Only useful as a risk conversation, not a target number. |
 
 *Vanity metric to avoid: total test count. 40 flaky tests are worse than 10 trustworthy ones.*

@@ -113,7 +113,7 @@ And the strongest single signal you can give is being able to say clearly when y
 >
 > First, the application is a modern SPA with heavy async behaviour — auto-waiting removes an entire category of flakiness we'd been fighting on the legacy Selenium suite with explicit waits. Second, we needed both UI and API validation, and Playwright's built-in request context means one framework instead of maintaining a separate HTTP client. Third, the team was TypeScript-comfortable, so there was no retraining cost.
 >
-> The comparison that makes it concrete: on the Playwright side we got the CI/CD feedback loop to 12 minutes, down from 40.
+> The comparison that makes it concrete: on the Playwright side we worked on the CI/CD feedback loop.
 >
 > But I'd be clear that this was the right call *for these constraints*. The legacy Java and Selenium work isn't a mistake we're correcting — it's a mature system with a team that knows it, and rewriting it for tooling fashion would be a poor use of engineering time. Two stacks for two contexts is a legitimate outcome, not an inconsistency."
 

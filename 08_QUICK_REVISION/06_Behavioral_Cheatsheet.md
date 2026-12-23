@@ -22,12 +22,12 @@ Two rules: **separate "I" vs "we"** (they can't credit what they can't attribute
 ## The self-intro (45 sec, one answer, memorize the shape)
 
 > "I'm an SDET with 4+ years at NielsenIQ across manual and automation testing, and I've worked on two stacks.
-> Right now I build Playwright and TypeScript UI automation with API-assisted setup and cleanup, which cut our CI feedback loop from 40 minutes to 12.
-> Before that I spent two years on an enterprise Selenium and Java stack with RestAssured, SQL checks and Jenkins, with 300-plus automated scenarios and flakiness kept under 2%.
+> Right now I build Playwright and TypeScript UI automation with API-assisted setup and cleanup.
+> Before that I spent two years on an enterprise Selenium and Java stack with RestAssured, SQL checks and Jenkins, with automated regression scenarios and flakiness reduction work.
 > I'm ISTQB CTFL and Azure AZ-900 certified, and I use AI-assisted workflows practically in my daily work.
 > I'm now looking for an SDET role with more ownership of automation strategy."
 
-Present-first. Playwright leads. One metric per track (300+ / under 2% Selenium). End on why. **Never** narrate from college. See `07/01`.
+Present-first. Playwright leads. One metric per track (Selenium: regression scenarios, flakiness reduction). End on why. **Never** narrate from college. See `07/01`.
 
 ---
 
@@ -35,7 +35,7 @@ Present-first. Playwright leads. One metric per track (300+ / under 2% Selenium)
 
 | # | Story | Your material | The lesson |
 |---|-------|--------------|-----------|
-| 1 | Technical problem solved | Flakiness: data collisions → own-data fixtures → **under 2%** first-attempt | Don't fix before you can reproduce |
+| 1 | Technical problem solved | Flakiness: data collisions → own-data fixtures → reduced first-attempt flakiness | Don't fix before you can reproduce |
 | 2 | Disagreement | API vs UI test — asked what drove their view, combined outcome | Ask what's *behind* a position first |
 | 3 | Failure / were wrong | Abstracted too early, wrong page-object boundaries, refactored | Wait for the 3rd repetition |
 | 4 | Influence without authority | Got devs to add `data-testid` — framed as pipeline health | The pattern was easy; the conversation was the work |

@@ -18,20 +18,23 @@ Behavioral rounds test *how you operate*. Project deep-dives test *whether you a
 
 This note *is* the project example. The two projects, straight from the resume:
 
-- **BASES_PLAYWRIGHT (Track 1, Jan 2025 – present):** Playwright, TypeScript, GitHub Copilot Chat, Playwright CLI workflows, Azure DevOps. UI E2E with API-assisted setup/cleanup. CI feedback loop 40 → 12 min. AI-assisted workflows, about 30% efficiency gain.
-- **CIP_LEGACY (Track 2, Nov 2022 – Dec 2024):** Selenium, Java, RestAssured, TestNG, Maven, SQL (Oracle/MySQL), Jenkins. 300+ automated scenarios, flakiness under 2%.
+- **BASES_PLAYWRIGHT (Track 1, Jan 2025 – present):** Playwright, TypeScript, GitHub Copilot Chat, Playwright CLI workflows, Azure DevOps. UI E2E with API-assisted setup/cleanup. AI-assisted workflows (the 30% figure is on the resume but not yet defensible: see TODO(verify) in Weak areas).
+- **CIP_LEGACY (Track 2, Nov 2022 – Dec 2024):** Selenium, Java, RestAssured, TestNG, Maven, SQL (Oracle/MySQL), Jenkins. automated regression scenarios.
 
 ---
 
 ## Answer (say this)
 
-### Project 1 — BASES_PLAYWRIGHT
+**How to use it:** after your intro, answer only what they ask. They name one project: give that one opening (60-90 seconds), then stop and let them dig. "Walk me through your projects": give the one-line headlines below and ask which to go deeper on. Decisions and costs are NOT in the opening; they are the follow-up layer (see "If they interrupt or probe").
 
-> "The current project is a Playwright and TypeScript UI end-to-end framework for a data-heavy analytics product, and I own its architecture. Tests start from a reliable state because setup and cleanup run through the API, with reusable fixtures and CI in Azure DevOps. I chose fixtures over raw hooks because they compose and only run when a test needs them; the cost is a steeper learning curve for newcomers. The result I'm proudest of is cutting the CI feedback loop from about 40 minutes to 12. I also use GitHub Copilot Chat and Playwright CLI workflows to draft and maintain tests, which gave roughly a 30% efficiency gain."
+### Headlines (all three, about 25 seconds total)
+> "Two automation tracks. Currently Playwright with TypeScript for UI end-to-end automation on a modern cloud application. Before that, enterprise Selenium with Java, RestAssured and SQL validation. Which would you like to go deeper on?"
 
-### Project 2 — CIP_LEGACY
+### Project 1 opening: BASES_PLAYWRIGHT (under 60 seconds)
+> "My current project is a Playwright and TypeScript end-to-end suite for a modern cloud analytics application, running in Azure DevOps pipelines. I own the framework: the fixture layer, the Page Object structure, the Playwright config and how tests get their data. Most tests set up their state through API calls, so each UI test starts from a known state instead of clicking through setup. We log in once, save the storage state, and reuse it across tests, so tests don't sign in through the UI every run. One dedicated test covers the login flow itself. I also use GitHub Copilot Chat and Playwright CLI to draft and maintain tests, and I review everything before it goes in."
 
-> "My first two years were an enterprise Selenium and Java framework: over 300 automated scenarios across UI, RestAssured API tests and SQL database validation, running on TestNG, Maven and Jenkins. I contributed heavily to the architecture and owned parallel-execution stability and flakiness. The key decision was a ThreadLocal WebDriver for parallel runs, which only works if you call remove in teardown. The other was replacing hard sleeps with Fluent Waits that poll the real condition. That brought flakiness under 2% on first attempt, measured before retries, so a red build meant something again. The framework was a team effort; stability was my slice."
+### Project 2 opening: CIP_LEGACY (under 60 seconds)
+> "Before that, for about two years, I worked on an enterprise regression suite on Selenium and Java. It covered UI flows with Selenium WebDriver, API validation with RestAssured, and SQL checks against Oracle and MySQL to confirm the UI action actually saved. It ran on TestNG and Maven, with Jenkins for CI. The framework was a team effort. My area was keeping the parallel run stable. Each thread got its own WebDriver, so tests never shared a browser, and I made sure every driver was torn down after each run, so the thread pool didn't leak. I also replaced hard sleeps with explicit waits, so each step waited on the real condition."
 
 ### The bridge between them (the senior signal)
 
@@ -52,7 +55,7 @@ This note *is* the project example. The two projects, straight from the resume:
 - **Storage-state auth** so tests don't log in through the UI every run. Cost: it creates a coverage gap — the login flow itself is no longer exercised by most tests, so I keep one dedicated UI login test to cover it.
 - **Parallel execution and web-first assertions** in CI instead of wasted `waitForTimeout` calls. TODO(verify): confirm what you actually did before you say it.
 
-**AI angle, honestly framed:** I use GitHub Copilot Chat and Playwright CLI workflows to draft and maintain tests — roughly a 30% efficiency gain on boilerplate and maintenance support. Not self-healing selectors, not Playwright MCP as a resume skill, not an agent architecture.
+**AI angle, honestly framed:** I use GitHub Copilot Chat and Playwright CLI workflows to draft and maintain tests — faster drafting and maintenance support, always behind a review gate. Not self-healing selectors, not Playwright MCP as a resume skill, not an agent architecture.
 
 ### CIP_LEGACY: what sits behind the answer
 
@@ -62,12 +65,18 @@ This note *is* the project example. The two projects, straight from the resume:
 
 **The design decisions that matter:**
 - **ThreadLocal WebDriver** for parallel runs, because a shared driver across threads is the classic race condition. Cost: you *must* call `remove()` in teardown or you leak drivers and poison the thread pool. See [Parallel Execution & ThreadLocal](../../03_SELENIUM_JAVA/02_TESTNG/03_Parallel_Execution_And_ThreadLocal.md).
-- **Explicit waits only, never mixed with implicit** — mixing them produces unpredictable timeouts. Replaced hard sleeps with Fluent Waits that poll on the real condition. This is what drove flakiness under 2%.
+- **Explicit waits only, never mixed with implicit** — mixing them produces unpredictable timeouts. Replaced hard sleeps with Fluent Waits that poll on the real condition. This is what drove the flakiness reduction.
 - **POJO serialization with Jackson** for API payloads, using `@JsonIgnoreProperties(ignoreUnknown = true)` so a new field in the response doesn't break every test.
 
 ---
 
 ## If they interrupt or probe
+
+**Decision answers (only when asked "why"; 30-40 seconds each):**
+- **Why fixtures over hooks?** "They compose and only run when a test needs them. The cost is a steeper learning curve for newcomers."
+- **Why stored-state login?** "Tests skip the UI login every run. The cost is a coverage gap, so I keep one dedicated UI login test."
+- **Why ThreadLocal driver (legacy)?** "A shared driver across threads is the classic race condition. The cost: you must call remove() in teardown or drivers leak."
+- **Why Fluent Waits (legacy)?** "They poll the real condition instead of guessing a delay, which is what reduced flakiness. I measured on first attempt, before retries."
 
 ### BASES_PLAYWRIGHT
 
@@ -86,7 +95,7 @@ This note *is* the project example. The two projects, straight from the resume:
 ## Common interview Q&A
 
 **Q: "Which project are you most proud of?"**
-Playwright — framework ownership and the CI result. But mention the flakiness work on legacy as the harder engineering problem. Pride in the modern, respect for the hard.
+The legacy flakiness work: it was the harder engineering problem and I can explain the cause and the fix. Then the Playwright framework as the modern work. No CI time number: none is verified.
 
 **Q: "What would you do differently?"**
 Have a real answer. *"On the legacy side I abstracted too early — built page objects before I knew the right shape. I'd wait until the third repetition now."* (Ties to your failure story.)
@@ -104,9 +113,10 @@ Be precise about "I" vs "we". You *contributed to* the legacy framework; you *ow
 - **Don't blur the two stacks together.** Keep them cleanly separated by date and tool. The interviewer has your resume timeline open.
 - **Don't claim sole ownership of the legacy framework.** You contributed and owned specific areas (parallel stability, flakiness). "We" for the framework, "I" for your slice.
 - **Every decision needs a cost.** "I used fixtures" is junior. "I used fixtures over hooks, and the cost is a steeper learning curve" is senior.
-- **Keep AI honest.** Test drafting, locator refinement, maintenance support, 30% gain. Never self-healing selectors, Playwright MCP as a resume skill, or agent architectures — you didn't run those in production.
-- **Metrics stay pinned to their track.** Under 2% flaky and 300+ scenarios are legacy. 90% coverage is NielsenIQ overall.
-- **TODO(verify):** the cause of the CI gain (parallel execution, web-first assertions) is not in the verified metrics table. Confirm it is exactly what you did before you say it aloud. If it isn't, say only the number.
+- **Keep AI honest.** Test drafting, locator refinement, maintenance support. Say the 30% only if you can state what it was measured against. Never self-healing selectors, Playwright MCP as a resume skill, or agent architectures — you didn't run those in production.
+- **Metrics stay pinned to their track.** Flaky-test reduction and regression scenarios are legacy. 90% coverage is NielsenIQ overall.
+- **TODO(verify): the 30%.** It is on the resume; the notes cannot say what it was measured against. Decide: back it with a baseline you can state, or remove it from the resume and profiles.
+- **TODO(verify):** the cause of any CI speed-up (parallel execution, web-first assertions) is not in the verified metrics table. Confirm it is exactly what you did before you say it aloud. If it isn't, say only the number.
 
 ---
 

@@ -72,7 +72,7 @@ Here's how I'd approach your feature..."
 |---|---|
 | Contract and permission tests on AI endpoints | API testing (RestAssured, Playwright request, Postman) |
 | Quality gates in CI | Azure DevOps pipeline |
-| Large regression set discipline | 300+ scenarios, 90% regression coverage |
+| Large regression set discipline | Regression scenarios, 90% regression coverage |
 | Load and latency analysis | JMeter, 60+ APIs, P90/P95 |
 | Data validation | SQL with Oracle/MySQL |
 | AI workflow judgement | AI-assisted QA with review gates, ~30% drafting/maintenance gain |

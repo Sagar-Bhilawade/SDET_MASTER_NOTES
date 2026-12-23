@@ -137,15 +137,15 @@ Senior answer: *"I categorized the failures, found three distinct root causes, f
 ## Your Real Project Example (NielsenIQ)
 
 **Baseline facts to use:**
-- **CIP_LEGACY (Selenium/Java):** 300+ scenarios. Replaced hard sleeps with Fluent Waits
-  → flaky tests reduced to **under 2%**
+- **CIP_LEGACY (Selenium/Java):** a broad regression set. Replaced hard sleeps with Fluent Waits
+  → flaky tests reduced
 - **BASES_PLAYWRIGHT:** Playwright framework with CI-ready execution on Azure DevOps
 
 **How to tell the story:**
 
-> "The clearest example is the legacy Selenium suite. It had 300+ scenarios and a real flakiness problem, and the root cause was hard sleeps — `Thread.sleep` scattered through the code as a way of coping with timing. Every one of those is a guess, and the guess is either too short, which is flaky, or too long, which slows the whole suite.
+> "The clearest example is the legacy Selenium suite. It had a broad regression set and a real flakiness problem, and the root cause was hard sleeps — `Thread.sleep` scattered through the code as a way of coping with timing. Every one of those is a guess, and the guess is either too short, which is flaky, or too long, which slows the whole suite.
 >
-> The fix was replacing them with Fluent Waits — waiting on the actual condition, with polling and the ability to ignore transient stale-element exceptions. That's what brought flakiness to **under 2%**. It's a structural fix, not a timeout bump, which is why it held.
+> The fix was replacing them with Fluent Waits — waiting on the actual condition, with polling and the ability to ignore transient stale-element exceptions. That's what brought flakiness down. It's a structural fix, not a timeout bump, which is why it held.
 >
 > On the Playwright side, auto-waiting removes that whole category before you write any code. But it doesn't get you to zero, and the residual is the interesting part, because it isn't timing anymore.
 >

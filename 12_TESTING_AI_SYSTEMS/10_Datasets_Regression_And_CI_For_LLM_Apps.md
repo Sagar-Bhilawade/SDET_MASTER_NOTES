@@ -69,7 +69,7 @@ from the report alone.
 ## 5. Real project example (honest bridge)
 
 This is closest to what I already do. BASES_PLAYWRIGHT: CI-ready execution on Azure DevOps — I know the trade-offs of fast PR gates vs slower
-nightly runs, parallelism, and keeping a fast signal. CIP_LEGACY: 300+ automated scenarios with a
+nightly runs, parallelism, and keeping a fast signal. CIP_LEGACY: automated scenarios with a
 regression-ownership mindset (90% regression coverage overall). I'd apply the same structure: smoke
 on PRs, full nightly, thresholds as gates. What's new is the judge-based metrics and dataset curation, not
 the pipeline.

@@ -46,7 +46,7 @@ suggesting a retry in disguise unless the evidence shows genuine slowness.
 
 ## 5. Real project example
 
-In CIP_LEGACY, replacing hard sleeps with dynamic Fluent Waits cut flaky tests to **under 2%**; that fix
+In CIP_LEGACY, replacing hard sleeps with dynamic Fluent Waits reduced flaky tests; that fix
 came from understanding the synchronisation cause, not from a retry. With AI in the loop I would
 use it the same way: paste the failure and trace, get ranked causes ("hard sleep races the render" is
 a classic top candidate), then verify by reproducing. In BASES_PLAYWRIGHT, trace viewer plus CI logs

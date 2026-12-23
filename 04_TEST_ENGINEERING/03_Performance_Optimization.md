@@ -132,7 +132,7 @@ The senior insight: **parallelization makes slow tests finish sooner. It doesn't
 
 **How to frame it:**
 
-> "On the Playwright suite, the pipeline and framework work together brought our CI/CD feedback loop down from **40 minutes to 12** on Azure DevOps.
+> "On the Playwright suite, the pipeline and framework work together worked on our CI/CD feedback loop on Azure DevOps.
 >
 > The gap isn't mostly Playwright being faster per action, though it is. It's the architectural choices around the tests. Authentication happens once through storage state rather than per test, which at 300 tests is the difference between one login and three hundred. Setup goes through the API rather than the UI. And parallel execution across workers multiplies whatever's left.
 >

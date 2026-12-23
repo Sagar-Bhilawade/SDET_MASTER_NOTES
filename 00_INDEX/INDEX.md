@@ -1,6 +1,6 @@
 # SDET MASTER NOTES — MASTER INDEX
 
-**169 notes** · Last updated: 2026-12-15
+**170 notes** · Last updated: 2026-12-21
 
 > **This file is the single source of truth for what exists and what's missing.**
 > Update it whenever a note is added, moved, renamed, or removed.
@@ -250,7 +250,7 @@ Tool-agnostic. **Theory paired directly with its practice** — read in order.
 
 ---
 
-## 07_INTERVIEW_PREP (7) ✅
+## 07_INTERVIEW_PREP (8) ✅
 
 | Folder | Status | Covers |
 |--------|:---:|--------|
@@ -261,6 +261,7 @@ Tool-agnostic. **Theory paired directly with its practice** — read in order.
 | 05_COMMUNICATION_SKILLS | ✅ | Claim → Reason → Example → Trade-off |
 | 06_DESIGN_QUESTIONS | ✅ | Worked example, 5-step process |
 | 07_BEHAVIORAL_STORIES | ✅ | The six stories, STAR structure |
+| 08_SITUATIONAL_SCENARIOS | ✅ | "What would you do if..." judgement questions: unclear spec, blocked build, release-day blocker, prod defect, late change. Table points to the owning topic notes; new YouTube scenarios get added here |
 
 ---
 
@@ -302,7 +303,7 @@ topic-first format in his own words. See `09_EXTERNAL_REFS/README.md`.
 
 ## 10_PRACTICAL_ROUNDS — Live / Practical Rounds (22) ✅
 
-The "do it in front of me" rounds. Written as drills (Template C in `00_INDEX/NOTE_TEMPLATE.md`): cover the answer, solve it aloud, then compare. Each problem is a task, what to say first, a TypeScript solution then Java, edge cases and what they check. Code is traced by hand, not run; the `TODO(verify)` tags mark what needs checking while you study.
+The "do it in front of me" rounds. Written as drills (Template C in `.claude/skills/notes/note_template.md`): cover the answer, solve it aloud, then compare. Each problem is a task, what to say first, a TypeScript solution then Java, edge cases and what they check. Code is traced by hand, not run; the `TODO(verify)` tags mark what needs checking while you study.
 
 ### 01_CODING_ROUNDS (7)
 | # | Note | Covers |
@@ -433,10 +434,10 @@ gates, JMeter, SQL) and never claims DeepEval/Ragas/red-team tools as hands-on.
 | Metric | Value | Belongs to |
 |--------|-------|-----------|
 | Total experience | 4+ years across manual + automation testing | — |
-| Automated scenarios | 300+ | CIP_LEGACY |
+| Automated scenarios | (not quantified yet) | CIP_LEGACY |
 | Regression coverage | 90% | NielsenIQ overall |
-| CI/CD feedback loop | **40 → 12 min** | BASES_PLAYWRIGHT |
-| Flaky rate | **under 2%** (via Fluent Waits) | CIP_LEGACY |
+| CI/CD feedback loop | (not quantified yet) | BASES_PLAYWRIGHT |
+| Flaky rate | (not quantified yet; Fluent Waits) | CIP_LEGACY |
 | AI efficiency gain | 30% | BASES_PLAYWRIGHT |
 | Awards | 2x Quarterly Award | NielsenIQ |
 
@@ -454,4 +455,4 @@ Every note now follows topic-first learning:
 10. 2-minute answer · 11. Interview Q&A · 12. Quick revision points
 
 Plus comparison tables, checklists, and code patterns where useful.
-Template: `00_INDEX/NOTE_TEMPLATE.md`
+Template: `.claude/skills/notes/note_template.md`

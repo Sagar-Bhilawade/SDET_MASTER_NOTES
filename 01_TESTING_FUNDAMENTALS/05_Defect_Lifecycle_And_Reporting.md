@@ -138,6 +138,10 @@ available, and discuss with developer using facts.
 Blocked means the test could not be executed because a dependency is unavailable, such as
 environment down, missing data, access issue, or build not ready.
 
+When the first case is blocked: check whether it is the app, environment or a recent
+change, file a blocker defect at once, and keep testing independent areas. Blocked cases
+stay visible in the report. Full answer in `07_INTERVIEW_PREP/08_SITUATIONAL_SCENARIOS`.
+
 ### Q: Should every defect be automated later?
 
 No. Automate when the risk is likely to repeat, the behavior is stable, and the expected

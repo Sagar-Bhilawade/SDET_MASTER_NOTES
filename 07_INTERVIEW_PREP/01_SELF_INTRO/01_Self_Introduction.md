@@ -44,7 +44,7 @@ About 102 words, about 45 seconds. Memorize the shape, not the words.
 | Selenium **second, briefly** | Depth and range without diluting the Playwright lead |
 | Regression scenarios, flaky-test reduction | The CIP_LEGACY proof. Belongs to Selenium |
 | "ISTQB and Azure" | Formal credibility, one clause, then move on |
-| "more ownership of automation strategy" | Forward-looking reason you're switching, and it sets up the 20–24 LPA band |
+| "more ownership of automation strategy" | Forward-looking reason you're switching, and it sets up the 18 LPA ask |
 
 ---
 
@@ -52,7 +52,7 @@ About 102 words, about 45 seconds. Memorize the shape, not the words.
 
 - **"Tell me more about the CI numbers."** → project stories note. Don't invent the mechanism; use only what is in your project story.
 - **"Which stack do you prefer?"** → *"Playwright for new work. Selenium taught me the fundamentals, and knowing both is why I choose tools by trade-off, not habit."*
-- **"What does AI-assisted QA mean for you?"** → "I use GitHub Copilot Chat and Playwright CLI workflows to draft test cases, set up test data and maintain scripts, so I can cover more stories faster, and I review everything before it goes in." Practical, not agent architecture.
+- **"What does AI-assisted QA mean for you?"** → "I use GitHub Copilot in VS Code with two agents I built: a knowledge agent that turns code and tickets into test cases and test data, and an automation agent on Playwright CLI that plans and generates tests and fixes broken locators and waits in the test code. It saves me about 30% on test design and script maintenance, and nothing AI drafts enters the suite without my review." Then let them probe; never claim self-healing in CI or production.
 - **"Why leave?"** → ownership of automation strategy. Don't criticise the current employer.
 
 ---

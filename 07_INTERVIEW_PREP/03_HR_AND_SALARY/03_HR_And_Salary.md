@@ -10,9 +10,9 @@ This note has **one 45-second answer per question** (six below). Rehearse each o
 
 ## Why it matters
 
-You're at 13.1 LPA targeting 20-24. That's a 55-85% jump, which is achievable but only if you negotiate deliberately. The HR conversation is where most engineers give the money back — by anchoring low, apologizing for their range, or revealing their current CTC before they have leverage. Your technical rounds earn the offer; this round sizes it.
+You're at 13.1 LPA and your stated expectation is 18 LPA (forms and Naukri, set 2026-12-24; review after one week of recruiter response). That's about a 37% jump, which is achievable but only if you negotiate deliberately. The HR conversation is where most engineers give the money back — by anchoring low, apologizing for their range, or revealing their current CTC before they have leverage. Your technical rounds earn the offer; this round sizes it.
 
-**The BGV reality that shapes everything:** at the 20-24 band, background verification *will* check your dates and likely your last-drawn salary. So the strategy is never to lie about numbers — it's to negotiate on *scope and market rate*, and let your genuine strengths justify the jump.
+**The BGV reality that shapes everything:** at this band, background verification *will* check your dates and likely your last-drawn salary. So the strategy is never to lie about numbers — it's to negotiate on *scope and market rate*, and let your genuine strengths justify the jump.
 
 ---
 
@@ -24,7 +24,7 @@ The proof behind the number, all from the resume:
 - **CIP_LEGACY (Nov 2022 – Dec 2024):** Selenium, Java, RestAssured, TestNG, Maven, Jenkins. regression scenarios, flakiness reduction.
 - **Certifications:** ISTQB CTFL (Feb 2026), Azure AZ-900 (Jan 2026). **Two Quarterly Awards** at NielsenIQ.
 
-Two stacks, framework ownership, certifications and awards: that is the case for 20-24.
+Two stacks, framework ownership, certifications and awards: that is the case for 18 and above.
 
 ---
 
@@ -34,15 +34,15 @@ Stop talking after you say the number. The silence is theirs to fill.
 
 ### "What are your salary expectations?"
 
-> "Based on the scope of this role and my experience across both a modern Playwright stack and a legacy Selenium one, I'm looking in the range of 20 to 24 total CTC. I'm open to discussing where in that range makes sense, given the full package: base, variable and any joining component. I have four-plus years across manual and automation testing, I own framework design on the Playwright side, and I hold ISTQB and Azure certifications. I'd rather talk about the value of the role than anchor on one number, so I'm happy to hear how you've scoped it."
+> "Based on the scope of this role and my experience across both a modern Playwright stack and a legacy Selenium one, I'm looking at around 18 LPA total CTC. I'm open to discussing where in that range makes sense, given the full package: base, variable and any joining component. I have four-plus years across manual and automation testing, I own framework design on the Playwright side, and I hold ISTQB and Azure certifications. I'd rather talk about the value of the role than anchor on one number, so I'm happy to hear how you've scoped it."
 
 ### "What's your current CTC?"
 
-> "My current fixed is 13.1. I'll be candid that it's below market for four-plus years of SDET work across manual and automation testing, with framework ownership across two stacks, and that's part of why I'm looking. I'm not asking for a premium; I'm asking to be paid market rate for the role you're hiring for. What I'm focused on is the value I bring here, and for this scope I'm looking at 20 to 24. I'd like to see the full breakdown of your offer before comparing numbers, and I'm happy to discuss how I got to that range."
+> "My current fixed is 13.1. I'll be candid that it's below market for four-plus years of SDET work across manual and automation testing, with framework ownership across two stacks, and that's part of why I'm looking. I'm not asking for a premium; I'm asking to be paid market rate for the role you're hiring for. What I'm focused on is the value I bring here, and for this scope I'm looking at 18. I'd like to see the full breakdown of your offer before comparing numbers, and I'm happy to discuss how I got to that range."
 
 ### "That's a big hike over your current."
 
-> "It is a big step relative to my current, and I'd argue my current is the anomaly, not my ask. If you look at what the market pays for real Playwright framework experience, plus a legacy Selenium stack and ISTQB and Azure certification, 20 to 24 is where it sits. I'm not asking for a premium; I'm asking to be paid market for the role you're hiring for. I've owned framework design, worked on CI feedback loops, and worked across both paradigms, and I'm happy to walk you through any of that."
+> "It is a big step relative to my current, and I'd argue my current is the anomaly, not my ask. If you look at what the market pays for real Playwright framework experience, plus a legacy Selenium stack and ISTQB and Azure certification, 18 is where it sits. I'm not asking for a premium; I'm asking to be paid market for the role you're hiring for. I've owned framework design, worked on CI feedback loops, and worked across both paradigms, and I'm happy to walk you through any of that."
 
 ### "Why are you leaving?"
 
@@ -69,9 +69,9 @@ Keep it professional and NielsenIQ-focused. No unrelated private-work details or
 | Rule | Why |
 |------|-----|
 | **Let them ask first if you can** | Whoever names a number first anchors — but if pushed, you name your *target*, not your current |
-| **Anchor on the range, not a point** | "20 to 24" leaves room; "22" gets negotiated down to 20 |
+| **Say 18 as "around 18, open to discuss"** | Since 2026-12-24 your written expectation is 18 (forms, Naukri). Do not quote a higher number aloud than recruiters already see; if a strong product/GCC role comes up, raise it deliberately, not by accident. Review after one week |
 | **Never apologize or over-explain** | "I know it's a big jump, but..." hands back your leverage |
-| **Talk total CTC, then components** | Base vs variable vs joining bonus matters; a 24 with 40% variable isn't a 24 |
+| **Talk total CTC, then components** | Base vs variable vs joining bonus matters; an 18 with 40% variable isn't an 18 |
 | **Current CTC is 13.1 — state it plainly if asked** | It's verifiable at BGV. Don't inflate it. Pivot immediately to market rate |
 
 - **Honesty on 13.1, then pivot to market rate.** You're not hiding it. You're framing it as the reason you're worth more elsewhere, which is true. Never concede that 13.1 is your "real" worth.
@@ -83,8 +83,8 @@ Keep it professional and NielsenIQ-focused. No unrelated private-work details or
 
 ## If they interrupt or probe
 
-- **"What's your expected fixed vs variable?"** → Talk total CTC first, then components. A 24 with 40% variable isn't a 24.
-- **"Can you match your current plus 30%?"** → Don't anchor on current. *"I'd rather anchor on the role's scope and market rate: 20 to 24."*
+- **"What's your expected fixed vs variable?"** → Talk total CTC first, then components. An 18 with 40% variable isn't an 18.
+- **"Can you match your current plus 30%?"** → Don't anchor on current. *"I'd rather anchor on the role's scope and market rate: around 18."*
 - **"Can you join in 30 days?"** → Your notice is 60. Say you'll explore buyout, but commit to nothing before a written offer.
 - **"Are you willing to relocate?"** → Pune-based. Be honest; a mismatch found later can void an offer.
 - **"Will you share your payslips?"** → Honest answer, because BGV will find the truth anyway.
@@ -94,7 +94,7 @@ Keep it professional and NielsenIQ-focused. No unrelated private-work details or
 ## Common interview Q&A
 
 **Q: "What are your salary expectations?"**
-The core answer: 20-24, anchored on scope, no apology, then stop talking.
+The core answer: 18, anchored on scope, no apology, then stop talking.
 
 **Q: "Do you have other offers?"**
 If yes and real: mention it calmly as context, don't weaponize it. *"I'm in a couple of processes, but this role is a strong fit for what I'm looking for."* If no: *"I'm actively interviewing and being selective about fit."* Never invent a fake offer — it can collapse spectacularly.
@@ -126,4 +126,4 @@ Know your answer in advance (Pune-based). Be honest — a mismatch found later w
 
 ## Key takeaway
 
-> **Negotiate on scope and market rate, never on your current CTC — because your current is the anomaly you're leaving, and it's the one number BGV can check.** State 20-24 calmly, anchor on the value of the role, and stop talking. Why-you're-leaving stays forward-looking, and the pivot story is a strength when owned as deliberate.
+> **Negotiate on scope and market rate, never on your current CTC — because your current is the anomaly you're leaving, and it's the one number BGV can check.** State 18 calmly, anchor on the value of the role, and stop talking. Why-you're-leaving stays forward-looking, and the pivot story is a strength when owned as deliberate.

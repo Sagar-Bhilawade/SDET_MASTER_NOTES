@@ -55,7 +55,7 @@ This note *is* the project example. The two projects, straight from the resume:
 - **Storage-state auth** so tests don't log in through the UI every run. Cost: it creates a coverage gap — the login flow itself is no longer exercised by most tests, so I keep one dedicated UI login test to cover it.
 - **Parallel execution and web-first assertions** in CI instead of wasted `waitForTimeout` calls. TODO(verify): confirm what you actually did before you say it.
 
-**AI angle, honestly framed:** I use GitHub Copilot Chat and Playwright CLI workflows to draft and maintain tests — faster drafting and maintenance support, always behind a review gate. Not self-healing selectors, not Playwright MCP as a resume skill, not an agent architecture.
+**AI angle, exactly as built (his own account, 2026-12-23):** two connected agents in VS Code with GitHub Copilot. (1) A QA knowledge agent, my own local setup with GitHub, Azure DevOps, Jira, Figma and Playwright MCP: test case, test data, SQL, API and automation skills; it uploads test cases to Azure DevOps and comments on Jira. (2) A QA automation agent in the BASES Playwright repo: planner, generator and healer skills on Playwright CLI; the healer fixes broken locators and waits in the test code. About 30% efficiency gain on the automation-agent work. Say exactly this. Never claim runtime self-healing selectors in CI or production, never name NielsenIQ developer repos, code or tickets, and do say the review gate: AI drafts go through my review before anything enters the suite.
 
 ### CIP_LEGACY: what sits behind the answer
 
@@ -113,7 +113,7 @@ Be precise about "I" vs "we". You *contributed to* the legacy framework; you *ow
 - **Don't blur the two stacks together.** Keep them cleanly separated by date and tool. The interviewer has your resume timeline open.
 - **Don't claim sole ownership of the legacy framework.** You contributed and owned specific areas (parallel stability, flakiness). "We" for the framework, "I" for your slice.
 - **Every decision needs a cost.** "I used fixtures" is junior. "I used fixtures over hooks, and the cost is a steeper learning curve" is senior.
-- **Keep AI honest.** Test drafting, locator refinement, maintenance support. Say the 30% only if you can state what it was measured against. Never self-healing selectors, Playwright MCP as a resume skill, or agent architectures — you didn't run those in production.
+- **Keep AI honest.** Test drafting, locator refinement, maintenance support. Say the 30% only if you can state what it was measured against. Never runtime self-healing selectors in CI or production. The two agents (knowledge agent; automation agent whose healer fixes locators and waits in test code) are real and on the resume: be ready to explain how each works, what it cannot do, and what the 30% was measured against.
 - **Metrics stay pinned to their track.** Flaky-test reduction and regression scenarios are legacy. 90% coverage is NielsenIQ overall.
 - **TODO(verify): the 30%.** It is on the resume; the notes cannot say what it was measured against. Decide: back it with a baseline you can state, or remove it from the resume and profiles.
 - **TODO(verify):** the cause of any CI speed-up (parallel execution, web-first assertions) is not in the verified metrics table. Confirm it is exactly what you did before you say it aloud. If it isn't, say only the number.
